@@ -45,6 +45,7 @@ import java.security.PublicKey;
 import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -728,14 +729,14 @@ public class BruceToolsPlugin extends Plugin {
             byte[] payload = rec.getPayload();
             if (payload == null) payload = new byte[0];
             byte[] type = rec.getType();
-            if (tnf == NdefRecord.TNF_WELL_KNOWN && type != null && type.length > 0 && type[0] == NdefRecord.RTD_TEXT) {
+            if (tnf == NdefRecord.TNF_WELL_KNOWN && Arrays.equals(type, NdefRecord.RTD_TEXT)) {
                 int status = payload.length > 0 ? (payload[0] & 0xff) : 0;
                 int langLen = status & 0x3f;
                 if (1 + langLen > payload.length) langLen = 0;
                 String text = new String(payload, 1 + langLen, payload.length - 1 - langLen, StandardCharsets.UTF_8);
                 r.put("type", "text");
                 r.put("text", text);
-            } else if (tnf == NdefRecord.TNF_WELL_KNOWN && type != null && type.length > 0 && type[0] == NdefRecord.RTD_URI) {
+            } else if (tnf == NdefRecord.TNF_WELL_KNOWN && Arrays.equals(type, NdefRecord.RTD_URI)) {
                 int code = payload.length > 0 ? (payload[0] & 0xff) : 0;
                 String prefix = uriPrefix(code);
                 String body = payload.length > 1
