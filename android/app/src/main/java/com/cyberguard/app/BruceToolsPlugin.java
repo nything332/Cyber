@@ -594,7 +594,6 @@ public class BruceToolsPlugin extends Plugin {
                 b.addManufacturerData(0x0075, new byte[]{
                         0x01, 0x00, 0x02, 0x00, 0x01, 0x01, (byte) 0xFF,
                         0x00, 0x00, 0x43, (byte) model});
-                b.addFlags(0x06);
                 break;
             }
             case "microsoft": {
@@ -611,7 +610,6 @@ public class BruceToolsPlugin extends Plugin {
                 p[2] = (byte) 0x80;
                 System.arraycopy(nb, 0, p, 3, nb.length);
                 b.addManufacturerData(0x0006, p);
-                b.addFlags(0x06);
                 break;
             }
             default: {
