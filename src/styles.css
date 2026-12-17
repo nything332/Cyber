@@ -156,7 +156,7 @@ code {
   width: 100%;
   max-width: 460px;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   gap: 2px;
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   background: rgba(9, 14, 26, 0.94);
@@ -1363,3 +1363,210 @@ code {
 .hash-box.diff code { color: #fcd34d; }
 
 .home-foot a { color: var(--acc); }
+
+/* ============================================================
+   Bruce Édu : boîte à outils réseau réelle
+   ============================================================ */
+
+.bruce-banner {
+  border-color: rgba(251, 191, 36, 0.5);
+  background: linear-gradient(160deg, rgba(251, 191, 36, 0.08), var(--card));
+}
+
+.bruce-banner-title {
+  font-weight: 800;
+  font-size: 14px;
+  color: #fcd34d;
+  margin-bottom: 7px;
+}
+
+.bruce-banner p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--mut);
+  line-height: 1.55;
+}
+
+.edu-card { position: relative; }
+
+.mode-chip {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  border-radius: 99px;
+  padding: 2px 7px;
+}
+
+.mode-chip.apk { background: rgba(52, 211, 153, 0.16); color: var(--ok); }
+.mode-chip.web { background: rgba(34, 211, 238, 0.14); color: var(--acc); }
+
+.tool-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.tool-head h2 { margin: 0; font-size: 18px; }
+.tool-head p { margin-top: 2px; }
+.tool-icon { font-size: 30px; }
+
+.real-badge {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--ok);
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.5);
+  border-radius: 99px;
+  padding: 4px 10px;
+  white-space: nowrap;
+  animation: pulse-dot 2s infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.35); }
+  50% { box-shadow: 0 0 0 5px rgba(52, 211, 153, 0); }
+}
+
+.apk-only {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  border-color: rgba(34, 211, 238, 0.45);
+  padding: 24px 16px;
+}
+
+.apk-only-icon { font-size: 40px; }
+.apk-only strong { font-size: 15px; }
+.apk-only .hint { max-width: 320px; }
+.apk-only .btn { text-decoration: none; }
+
+.warn-note {
+  background: rgba(251, 191, 36, 0.1);
+  border: 1px dashed rgba(251, 191, 36, 0.5);
+  border-radius: 11px;
+  padding: 10px 13px;
+  font-size: 12.5px;
+  color: #fcd34d;
+}
+
+.result-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 14px;
+}
+
+.result-summary strong { font-size: 15px; }
+
+/* Réseaux Wi-Fi */
+.ap-list { display: flex; flex-direction: column; gap: 9px; }
+
+.ap-row {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--acc-2);
+  border-radius: 12px;
+  padding: 11px 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ap-row.is-open { border-left-color: var(--bad); }
+
+.ap-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+}
+
+.ap-main strong { font-size: 14.5px; word-break: break-all; }
+
+.sec-chip {
+  font-size: 10px;
+  font-weight: 800;
+  border-radius: 99px;
+  padding: 3px 9px;
+  white-space: nowrap;
+  background: rgba(52, 211, 153, 0.15);
+  color: var(--ok);
+}
+
+.sec-chip.sec-wpa3 { background: rgba(34, 211, 238, 0.16); color: var(--acc); }
+.sec-chip.sec-wpa2 { background: rgba(52, 211, 153, 0.15); color: var(--ok); }
+.sec-chip.sec-wpa { background: rgba(251, 191, 36, 0.16); color: var(--warn); }
+.sec-chip.sec-wep,
+.sec-chip.sec-ouvert { background: rgba(248, 113, 113, 0.16); color: var(--bad); }
+.sec-chip.sec-entreprise { background: rgba(167, 139, 250, 0.16); color: #c4b5fd; }
+
+.ap-meta { font-size: 11.5px; color: var(--mut); word-break: break-all; }
+
+.ap-warn { font-size: 12px; color: #fca5a5; }
+
+/* Ports */
+.port-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+
+.port-chip {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: ui-monospace, monospace;
+  background: #0a1122;
+  border: 1px solid var(--line);
+  color: var(--mut);
+  border-radius: 99px;
+  padding: 4px 11px;
+}
+
+.port-chip.open {
+  background: rgba(52, 211, 153, 0.13);
+  border-color: rgba(52, 211, 153, 0.55);
+  color: #6ee7b7;
+}
+
+details summary { cursor: pointer; }
+
+/* Chaîne TLS */
+.chain-list {
+  margin: 7px 0 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--mut);
+}
+
+.chain-list code { word-break: break-all; color: #a5f3fc; }
+
+/* NFC */
+.nfc-record {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #0a1122;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px 12px;
+}
+
+.nfc-record code { font-size: 13px; word-break: break-all; color: #a5f3fc; }
+
+.defend-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--mut);
+}
+
+.takeaway .defend-list li::marker { color: var(--ok); }

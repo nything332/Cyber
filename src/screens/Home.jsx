@@ -17,6 +17,7 @@ export default function Home({ go }) {
   const actions = [
     { id: 'tools', icon: '🔐', title: 'Générer un mot de passe', sub: 'Aléatoire et robuste' },
     { id: 'scanner', icon: '🎣', title: 'Analyser un lien', sub: 'Détecter un phishing' },
+    { id: 'bruce', icon: '🖥️', title: 'Boîte à outils Bruce', sub: 'Wi-Fi, ports, TLS, BLE — réels' },
     { id: 'learn', section: 'defis', icon: '🎯', title: 'Défi anti-phishing', sub: '8 scénarios réalistes' },
     { id: 'learn', section: 'modules', icon: '📚', title: 'Modules éducatifs', sub: 'Apprendre en 6 leçons' },
     { id: 'vault', icon: '🗄️', title: 'Ouvrir le coffre-fort', sub: 'Vos accès chiffrés' },
