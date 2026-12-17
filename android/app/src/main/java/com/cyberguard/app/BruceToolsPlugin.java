@@ -14,11 +14,11 @@ import android.net.DhcpInfo;
 import android.net.wifi.ScanResult;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
-import android.nfc.Ndef;
 import android.nfc.NdefMessage;
 import android.nfc.NdefRecord;
 import android.nfc.NfcAdapter;
 import android.nfc.Tag;
+import android.nfc.tech.Ndef;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -672,9 +672,9 @@ public class BruceToolsPlugin extends Plugin {
         final Activity act = activity;
         new Handler(Looper.getMainLooper()).post(() -> {
             try {
+                // NDEF est verifie par defaut (sauf SKIP_NDEF_CHECK)
                 int flags = NfcAdapter.FLAG_READER_NFC_A | NfcAdapter.FLAG_READER_NFC_B
-                        | NfcAdapter.FLAG_READER_NFC_F | NfcAdapter.FLAG_READER_NFC_V
-                        | NfcAdapter.FLAG_READER_NDEF;
+                        | NfcAdapter.FLAG_READER_NFC_F | NfcAdapter.FLAG_READER_NFC_V;
                 ad.enableReaderMode(act, this::onNfcTag, flags, null);
             } catch (Exception e) {
                 pendingNfcCall = null;
