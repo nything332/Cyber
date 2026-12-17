@@ -1139,3 +1139,227 @@ code {
     box-shadow: 0 0 60px rgba(34, 211, 238, 0.08);
   }
 }
+
+/* ============================================================
+   Éducatif : menu, défis, modules, glossaire, labo, badges
+   ============================================================ */
+
+.back-btn {
+  align-self: flex-start;
+  background: transparent;
+  border: none;
+  color: var(--acc);
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 4px 2px;
+  cursor: pointer;
+}
+
+.edu-hero {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+}
+
+.edu-hero-icon { font-size: 34px; }
+.edu-hero strong { font-size: 15.5px; }
+.edu-hero p { margin-top: 4px; }
+
+.edu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.edu-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(160deg, var(--card), var(--card-2));
+  color: var(--txt);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, transform 0.08s;
+}
+
+.edu-card:hover { border-color: rgba(34, 211, 238, 0.55); }
+.edu-card:active { transform: scale(0.97); }
+.edu-card .edu-icon { font-size: 22px; margin-bottom: 3px; }
+.edu-card strong { font-size: 14.5px; }
+.edu-card small { font-size: 11.5px; color: var(--mut); }
+
+/* Badges */
+.badges-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.badge {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 11px 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  text-align: center;
+  opacity: 0.55;
+  filter: grayscale(0.85);
+}
+
+.badge.on {
+  opacity: 1;
+  filter: none;
+  border-color: rgba(251, 191, 36, 0.5);
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.12);
+}
+
+.badge-icon { font-size: 22px; }
+.badge strong { font-size: 11.5px; }
+.badge small { font-size: 9.5px; color: var(--mut); line-height: 1.3; }
+
+/* Défis : bulle de message réaliste */
+.scenario { display: flex; flex-direction: column; gap: 11px; }
+
+.scenario-via {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--mut);
+  font-weight: 600;
+}
+
+.scenario-icon { font-size: 18px; }
+
+.scenario-bubble {
+  background: #16233c;
+  border: 1px solid var(--line);
+  border-radius: 4px 16px 16px 16px;
+  padding: 13px 15px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--txt);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+/* Modules */
+.module-head {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+}
+
+.module-head h2 { margin: 0; font-size: 18px; }
+.module-head p { margin-top: 3px; }
+.module-icon { font-size: 34px; }
+
+.lesson h3 { margin: 0 0 7px; font-size: 14.5px; color: var(--acc); }
+.lesson p { margin: 0; font-size: 13.5px; color: var(--mut); }
+
+.takeaway {
+  background: rgba(34, 211, 238, 0.07);
+  border-color: rgba(34, 211, 238, 0.4);
+}
+
+.takeaway strong { font-size: 13.5px; }
+.takeaway p { margin: 6px 0 0; font-size: 13.5px; color: var(--txt); }
+
+.badge-saved { font-size: 12.5px; color: var(--warn); font-weight: 700; }
+
+/* Glossaire */
+.gloss-list { display: flex; flex-direction: column; gap: 8px; }
+
+.gloss-item {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: var(--txt);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.gloss-item:hover { border-color: rgba(34, 211, 238, 0.4); }
+.gloss-item.open { border-color: var(--acc); }
+
+.gloss-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+}
+
+.gloss-row strong { font-size: 14px; }
+
+.gloss-cat {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  background: rgba(34, 211, 238, 0.12);
+  color: var(--acc);
+  border-radius: 99px;
+  padding: 3px 9px;
+  white-space: nowrap;
+}
+
+.gloss-item p {
+  margin: 9px 0 0;
+  font-size: 13px;
+  color: var(--mut);
+  line-height: 1.5;
+}
+
+.chip-active {
+  border-color: var(--acc);
+  color: var(--acc);
+  background: rgba(34, 211, 238, 0.12);
+}
+
+/* Labo crypto */
+.lab { display: flex; flex-direction: column; gap: 11px; }
+
+.lab-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.lab-head strong { font-size: 15px; }
+
+.seg-mini {
+  display: flex;
+  gap: 5px;
+  background: #0a1122;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 4px;
+}
+
+.seg-mini .subtab { padding: 6px 12px; font-size: 12.5px; flex: none; }
+
+.hash-box {
+  background: #0a1122;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.hash-box small { font-size: 11px; color: var(--mut); }
+.hash-box code { font-size: 11.5px; word-break: break-all; color: #a5f3fc; line-height: 1.5; }
+.hash-box.diff { border-style: dashed; border-color: rgba(251, 191, 36, 0.45); }
+.hash-box.diff code { color: #fcd34d; }
+
+.home-foot a { color: var(--acc); }

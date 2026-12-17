@@ -15,6 +15,12 @@ const TABS = [
 
 export default function App() {
   const [tab, setTab] = useState('home')
+  const [learnSection, setLearnSection] = useState(null)
+
+  const go = (t, section) => {
+    if (t === 'learn' && section) setLearnSection(section)
+    setTab(t)
+  }
 
   return (
     <div className="app">
@@ -34,7 +40,7 @@ export default function App() {
         {tab === 'tools' && <Tools />}
         {tab === 'scanner' && <Scanner />}
         {tab === 'vault' && <Vault />}
-        {tab === 'learn' && <Learn />}
+        {tab === 'learn' && <Learn section={learnSection} setSection={setLearnSection} />}
       </main>
 
       <nav className="tabbar" aria-label="Navigation principale">
