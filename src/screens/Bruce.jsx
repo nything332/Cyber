@@ -7,14 +7,15 @@ import {
 } from '../bruce/api.js'
 
 const TOOLS = [
-  { id: 'wifi', icon: '📡', name: 'Scan Wi-Fi', sub: 'Vrais réseaux autour de vous', mode: 'apk' },
-  { id: 'ports', icon: '🔌', name: 'Port scanner', sub: 'Vraies connexions TCP', mode: 'apk' },
+  { id: 'wifi', icon: '📡', name: 'Scan Wi-Fi', sub: 'Réseaux réels autour de vous', mode: 'apk' },
+  { id: 'deauth', icon: '🛡️', name: 'Kit anti-deauth', sub: 'Trame 802.11 + pcap de test', mode: 'web' },
+  { id: 'ports', icon: '🔌', name: 'Port scanner', sub: 'Connexions TCP réelles', mode: 'both' },
   { id: 'tls', icon: '🔐', name: 'Certificat TLS', sub: 'Vrai certificat d’un site', mode: 'apk' },
   { id: 'headers', icon: '📝', name: 'Audit HTTP', sub: 'Vrais en-têtes de sécurité', mode: 'apk' },
-  { id: 'ble', icon: '🔵', name: 'Scanner BLE', sub: 'Vrais périphériques Bluetooth', mode: 'web' },
+  { id: 'ble', icon: '🔵', name: 'Scanner BLE', sub: 'Périphériques Bluetooth réels', mode: 'web' },
   { id: 'nfc', icon: '📇', name: 'Lecteur NFC', sub: 'Lire de vraies étiquettes', mode: 'web' },
-  { id: 'net', icon: '🌐', name: 'Réseau & DNS', sub: 'IP publique + résolution réelle', mode: 'web' },
-  { id: 'leak', icon: '🕵️', name: 'Fuite WebRTC', sub: 'Vos IPs locales visibles ?', mode: 'web' },
+  { id: 'net', icon: '🌐', name: 'Réseau & DNS', sub: 'IP publique + DNS réel', mode: 'web' },
+  { id: 'leak', icon: '🕵️', name: 'Fuite WebRTC', sub: 'IPs locales visibles ?', mode: 'web' },
 ]
 
 export default function Bruce() {
@@ -25,9 +26,7 @@ export default function Bruce() {
     const Comp = VIEWS[tool]
     return (
       <div className="screen">
-        <button className="back-btn" onClick={() => setTool(null)} type="button">
-          ← Tous les outils
-        </button>
+        <button className="back-btn" onClick={() => setTool(null)} type="button">← Retour</button>
         <Comp tool={t} />
       </div>
     )
@@ -36,36 +35,31 @@ export default function Bruce() {
   return (
     <div className="screen">
       <div className="bruce-banner card">
-        <div className="bruce-banner-title">⚠️ Boîte à outils de sécurité — usage défensif</div>
-        <p>
-          Toutes les fonctions sont <strong>réelles</strong> (aucune simulation) et s’exécutent sur vos
-          appareils et vos cibles légitimes. Scanner un système ou un réseau sans autorisation est un
-          délit (art. 323-1 du code pénal). Les outils actifs de type Bruce (deauth, Evil Portal,
-          Sub-GHz) exigent du matériel que le téléphone n’a pas : ils sont volontairement absents.
-        </p>
+        <div className="bruce-banner-title">⚠️ Usage autorisé uniquement sur vos propres équipements</div>
+        <p>Outils réels, exécution locale. Interdiction d’attaquer un réseau sans autorisation (art. 323-1 CP).</p>
       </div>
 
-      <div className="edu-grid">
+      <div className="bruce-menu">
         {TOOLS.map((t) => (
-          <button className="edu-card" key={t.id} onClick={() => setTool(t.id)} type="button">
-            <span className="edu-icon">{t.icon}</span>
-            <strong>{t.name}</strong>
-            <small>{t.sub}</small>
-            <span className={`mode-chip ${t.mode}`}>{t.mode === 'apk' ? '📱 APK' : '🌐 Web'}</span>
+          <button className="bruce-item" key={t.id} onClick={() => setTool(t.id)} type="button">
+            <span className="bi-icon">{t.icon}</span>
+            <span className="bi-text">
+              <strong>{t.name}</strong>
+              <small>{t.sub}</small>
+            </span>
+            <span className={`mode-chip ${t.mode === 'apk' ? 'apk' : 'web'}`}>
+              {t.mode === 'apk' ? 'APK' : t.mode === 'both' ? 'APK+Web' : 'Web'}
+            </span>
+            <span className="bi-arrow">›</span>
           </button>
         ))}
       </div>
-
-      <p className="hint">
-        📱 = disponible dans l’APK Android · 🌡️ disponible ici même dans le navigateur. Chaque outil
-        affiche sa source : <strong>réelle</strong>, mesurée sur l’appareil ou sur le réseau.
-      </p>
     </div>
   )
 }
 
 // ---------------------------------------------------------------------------
-// Coque d’outil
+// Coque
 // ---------------------------------------------------------------------------
 function ToolView({ tool, children }) {
   return (
@@ -87,11 +81,8 @@ function ApkOnly({ tool }) {
   return (
     <div className="card apk-only">
       <div className="apk-only-icon">📱</div>
-      <strong>Fonction disponible dans l’APK Android</strong>
-      <p className="hint">
-        {tool.name} utilise les API système du téléphone, que le navigateur web n’expose pas.
-        Installez l’application (Releases GitHub) puis réessayez.
-      </p>
+      <strong>Nécessite l’APK Android</strong>
+      <p className="hint">{tool.name} utilise les API système du téléphone.</p>
       <a className="btn btn-primary" href="https://github.com/nything332/Cyber/releases" target="_blank" rel="noreferrer">
         ⬇ Télécharger l’APK
       </a>
@@ -102,18 +93,18 @@ function ApkOnly({ tool }) {
 function Lessons({ how, defend }) {
   return (
     <>
-      <div className="card lesson">
-        <h3>⚙️ Comment ça marche</h3>
+      <details className="fold">
+        <summary>⚙️ Comment ça marche</summary>
         <p>{how}</p>
-      </div>
-      <div className="card takeaway">
-        <strong>🛡️ Comment se défendre</strong>
+      </details>
+      <details className="fold">
+        <summary>🛡️ Comment se défendre</summary>
         <ul className="defend-list">
           {defend.map((d, i) => (
             <li key={i}>{d}</li>
           ))}
         </ul>
-      </div>
+      </details>
     </>
   )
 }
@@ -153,45 +144,35 @@ function WifiTool({ tool }) {
         <ApkOnly tool={tool} />
       ) : (
         <>
-          <div className="row-btns">
-            <button className="btn btn-primary" onClick={scan} disabled={busy} type="button">
-              {busy ? '⏳ Scan en cours (2,5 s)…' : '📡 Lancer le scan réel'}
-            </button>
-          </div>
+          <button className="btn btn-primary btn-block" onClick={scan} disabled={busy} type="button">
+            {busy ? '⏳ Scan en cours…' : '📡 Scanner les réseaux'}
+          </button>
           <ErrBox msg={err} />
           {meta && meta.locationOn === false && (
-            <div className="warn-note">📍 Activez la <strong>localisation</strong> dans les réglages Android : elle est obligatoire pour un scan Wi-Fi.</div>
+            <div className="warn-note">📍 Activez la <strong>localisation</strong> Android (obligatoire pour scanner).</div>
           )}
-          {meta && meta.wifiOn === false && <div className="warn-note">📶 Le Wi-Fi est désactivé.</div>}
-          {meta && meta.throttled && (
-            <div className="warn-note">⏳ Android limite les scans (4 / 2 min) — les résultats ci-dessous sont les derniers connus.</div>
-          )}
+          {meta && meta.wifiOn === false && <div className="warn-note">📶 Wi-Fi désactivé.</div>}
+          {meta && meta.throttled && <div className="warn-note">⏳ Limite Android atteinte — derniers résultats affichés.</div>}
 
           {nets && (
-            <>
-              <div className="card result-summary">
-                <strong>{nets.length} réseau(x) détecté(s)</strong>
-                <span className="hint">SSID · sécurité · puissance (RSSI) · canal</span>
+            <div className="ap-list">
+              <div className="result-summary card">
+                <strong>{nets.length} réseau(x)</strong>
               </div>
-              <div className="ap-list">
-                {nets.map((n, i) => (
-                  <ApRow key={n.bssid + i} n={n} />
-                ))}
-                {nets.length === 0 && <div className="hint">Aucun réseau — Wi-Fi désactivé ou zone sans signal.</div>}
-              </div>
-            </>
+              {nets.map((n, i) => (
+                <ApRow key={n.bssid + i} n={n} />
+              ))}
+            </div>
           )}
         </>
       )}
 
       <Lessons
-        how="Android maintient une table des réseaux à proximité grâce à des sondages passifs (le téléphone écoute les beacons des box) et actifs (sondes envoyées à l’initiative de l’app). Chaque ligne révèle le nom (SSID), l’adresse physique de la box (BSSID), la puissance du signal, la bande (2,4 / 5 / 6 GHz → canal) et la sécurité annoncée dans les balises : WPA2, WPA3, WEP ou réseau ouvert. Le chiffrement indiqué est celui déclaré par la box — il ne prouve pas qu’il est correctement configuré."
+        how="Le téléphone écoute les balises (beacons) des box et interroge la table de scan du système : SSID, BSSID, puissance dBm, canal et sécurité annoncée. Android impose la permission de localisation pour empêcher la géolocalisation cachée via les BSSID."
         defend={[
-          'Jamais de connexion à un réseau « ouvert » (rouge) pour un compte sensible : passez en 4G/5G ou activez un VPN.',
-          'WPA2 minimum, WPA3 si vos appareils le supportent : le WEP et le WPA1 sont cassés en quelques minutes.',
-          'Le scanner exige la localisation : c’est pour empêcher la géolocalisation cachée des appareils à partir des BSSID connus.',
-          'Désactivez la connexion automatique aux réseaux ouverts : un faux point d’attaque portant votre SSID préféré vous tend la main.',
-          'Les réseaux invités « intelligents » (box + hotspot) segmentent les clients : préférez-les au Wi-Fi d’hôtel en clair.',
+          'Jamais de compte sensible sur un réseau ouvert (rouge).',
+          'WPA2 minimum, WPA3 si possible : WEP et WPA1 sont cassés en minutes.',
+          'Désactivez la connexion automatique aux réseaux ouverts (faux point d’attaque).',
         ]}
       />
     </ToolView>
@@ -200,46 +181,239 @@ function WifiTool({ tool }) {
 
 function ApRow({ n }) {
   const open = n.security === 'OUVERT'
-  const lvl = n.rssi > -55 ? 'fort' : n.rssi > -75 ? 'moyen' : 'faible'
   return (
     <div className={`ap-row ${open ? 'is-open' : ''}`}>
       <div className="ap-main">
         <strong>{n.ssid}</strong>
         <span className={`sec-chip sec-${n.security.toLowerCase()}`}>{n.security}</span>
       </div>
-      <div className="ap-meta mono">
-        {n.rssi} dBm ({lvl}) · ch {n.channel} · {n.freq} MHz
-      </div>
-      <div className="ap-meta mono">{n.bssid}</div>
-      {open && <div className="ap-warn">⚠️ Réseau non chiffré : tout le trafic circule en clair.</div>}
+      <div className="ap-meta mono">{n.rssi} dBm · ch {n.channel} · {n.freq} MHz · {n.bssid}</div>
+      {open && <div className="ap-warn">⚠️ Non chiffré.</div>}
     </div>
   )
 }
 
 // ---------------------------------------------------------------------------
-// 🔌 Port scanner réel
+// 🛡️ Kit anti-deauth : anatomie de trame + pcap de test
 // ---------------------------------------------------------------------------
-const PRESETS = {
-  'Web (8)': [80, 443, 8080, 8443, 8000, 8888, 3000, 5000],
-  'Système (8)': [22, 21, 23, 25, 110, 139, 445, 3389],
-  'Bases & services (8)': [53, 110, 143, 993, 995, 3306, 5432, 6379],
+const REASONS = [
+  { v: 1, t: '1 — Non spécifié' },
+  { v: 2, t: '2 — Authentification invalide' },
+  { v: 3, t: '3 — Le STA quitte le réseau' },
+  { v: 4, t: '4 — Inactivité' },
+  { v: 7, t: '7 — Classe 2 (non authentifié)' },
+  { v: 8, t: '8 — Classe 3 (non associé)' },
+  { v: 15, t: '15 — Handshake 4-way expiré' },
+]
+
+function DeauthKit({ tool }) {
+  const [da, setDa] = useState('FF:FF:FF:FF:FF:FF')
+  const [sa, setSa] = useState('AA:BB:CC:DD:EE:FF')
+  const [bssid, setBssid] = useState('AA:BB:CC:DD:EE:FF')
+  const [reason, setReason] = useState(7)
+  const [pcapMsg, setPcapMsg] = useState('')
+
+  const validMac = (m) => /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(m.trim())
+  const ok = validMac(da) && validMac(sa) && validMac(bssid)
+
+  const macBytes = (m) => m.trim().split(':').map((x) => parseInt(x, 16))
+
+  const frameBytes = () => {
+    const b = [0xc0, 0x00, 0x00, 0x00] // Frame Control (déauth) + Duration
+    b.push(...macBytes(da)) // DA
+    b.push(...macBytes(sa)) // SA
+    b.push(...macBytes(bssid)) // BSSID
+    b.push(0x00, 0x00) // Sequence control
+    b.push(reason & 0xff, 0x00) // Reason code (2 octets)
+    return b
+  }
+
+  const hex = (bytes) => bytes.map((x) => x.toString(16).padStart(2, '0').toUpperCase()).join(' ')
+
+  const FIELDS = () => {
+    const b = frameBytes()
+    return [
+      { off: '00', len: '2', name: 'Frame Control', hex: hex(b.slice(0, 2)), note: '0xC000 = management, sous-type déauth' },
+      { off: '02', len: '2', name: 'Duration', hex: hex(b.slice(2, 4)), note: '0x0000' },
+      { off: '04', len: '6', name: 'DA (destinataire)', hex: hex(b.slice(4, 10)), note: 'FF:FF:FF:FF:FF:FF = broadcast (tous les STA)' },
+      { off: '10', len: '6', name: 'SA (émetteur)', hex: hex(b.slice(10, 16)), note: 'Dans une vraie attaque : le BSSID de la victime (usurpation)' },
+      { off: '16', len: '6', name: 'BSSID', hex: hex(b.slice(16, 22)), note: 'Le point d’accès visé' },
+      { off: '22', len: '2', name: 'Sequence', hex: hex(b.slice(22, 24)), note: 'Numéro de séquence (0 ici)' },
+      { off: '24', len: '2', name: 'Reason code', hex: hex(b.slice(24, 26)), note: `Code ${reason} : raison officielle de la déconnexion` },
+    ]
+  }
+
+  const downloadPcap = () => {
+    if (!ok) return
+    const frame = frameBytes()
+    const now = Math.floor(Date.now() / 1000)
+    const packets = []
+    for (let i = 0; i < 10; i++) {
+      const radiotap = [0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00]
+      packets.push({ ts: now, us: i * 100000, data: [...radiotap, ...frame] })
+    }
+    const out = []
+    // En-tête global pcap (magic LE, v2.4, snaplen 65535, linktype 127 = radiotap)
+    out.push(0xd4, 0xc3, 0xb2, 0xa1, 0x02, 0x00, 0x04, 0x00,
+      0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+      0xff, 0xff, 0x00, 0x00, 0x7f, 0x00, 0x00, 0x00)
+    const u32 = (n) => [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, (n >>> 24) & 0xff]
+    for (const p of packets) {
+      out.push(...u32(p.ts), ...u32(p.us), ...u32(p.data.length), ...u32(p.data.length))
+      out.push(...p.data)
+    }
+    const blob = new Blob([new Uint8Array(out)], { type: 'application/vnd.tcpdump.pcap' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'deauth-test-10frames.pcap'
+    a.click()
+    URL.revokeObjectURL(a.href)
+    setPcapMsg('✅ Fichier généré — 10 trames de déauth à importer dans votre compteur (Wireshark, ou replay sous votre contrôle).')
+  }
+
+  return (
+    <ToolView tool={tool}>
+      <div className="warn-note">
+        🎯 <strong>Pourquoi pas un émetteur ?</strong> Un téléphone ne peut ni émettre ni voir de trames
+        802.11 brutes (monitor mode requis) — c’est matériellement impossible, quelle que soit la cible.
+        Pour <strong>tester votre compteur</strong>, voici ce qui est vraiment utile : le format exact de la
+        trame et un fichier de test à injecter depuis <strong>votre</strong> matériel de détection.
+      </div>
+
+      <div className="card form-card">
+        <div className="findings-title">🔧 Construction de la trame (en direct)</div>
+        <div className="mac-grid">
+          <label className="field">
+            <span>DA — destinataire</span>
+            <input className="input mono" value={da} onChange={(e) => setDa(e.target.value.toUpperCase())} />
+          </label>
+          <label className="field">
+            <span>SA — émetteur</span>
+            <input className="input mono" value={sa} onChange={(e) => setSa(e.target.value.toUpperCase())} />
+          </label>
+          <label className="field">
+            <span>BSSID — AP ciblé</span>
+            <input className="input mono" value={bssid} onChange={(e) => setBssid(e.target.value.toUpperCase())} />
+          </label>
+        </div>
+        <label className="field">
+          <span>Reason code</span>
+          <select className="input" value={reason} onChange={(e) => setReason(+e.target.value)}>
+            {REASONS.map((r) => (
+              <option key={r.v} value={r.v}>{r.t}</option>
+            ))}
+          </select>
+        </label>
+        {!ok && <div className="form-error">Format MAC attendu : AA:BB:CC:DD:EE:FF</div>}
+      </div>
+
+      <div className="card">
+        <div className="findings-title">🧬 Anatomie — trame de déauthentification</div>
+        <div className="frame-fields">
+          {FIELDS().map((f) => (
+            <div className="frame-field" key={f.name}>
+              <div className="ff-head">
+                <strong>{f.name}</strong>
+                <span className="mono ff-hex">{f.hex}</span>
+              </div>
+              <small>offset {f.off} · {f.len} octets — {f.note}</small>
+            </div>
+          ))}
+        </div>
+        <div className="pw-display">
+          <code>{ok ? hex(frameBytes()) : '—'}</code>
+        </div>
+        <span className="hint">26 octets au total : en-tête 802.11 (24) + reason code (2).</span>
+      </div>
+
+      <div className="card form-card">
+        <div className="findings-title">💾 Générer un pcap de test</div>
+        <p className="hint">
+          10 trames identiques à celles ci-dessus, au format radiotap — pour charger dans Wireshark ou
+          alimenter votre compteur en labo. <strong>Ce fichier ne transmet rien</strong> : il faut votre
+          matériel en monitor mode pour l’utiliser.
+        </p>
+        <button className="btn btn-primary" onClick={downloadPcap} disabled={!ok} type="button">
+          ⬇ Télécharger deauth-test.pcap
+        </button>
+        {pcapMsg && <div className="ok-note card">{pcapMsg}</div>}
+      </div>
+
+      <div className="card takeaway">
+        <strong>🧪 Protocole de test de votre compteur</strong>
+        <ul className="defend-list">
+          <li><strong>Source d’émission :</strong> le même type de matériel que votre détecteur (ESP32 en monitor mode, carte ALFA, Raspberry Pi) — c’est le banc d’essai standard.</li>
+          <li><strong>Variations à tester :</strong> broadcast vs unicast, reason codes variés, cadence lente/rapide, émission depuis un autre canal.</li>
+          <li><strong>Faux positifs :</strong> envoyez aussi des déauth légitimes (éteindre son AP) pour vérifier que votre compteur distingue l’anomalie de la normale.</li>
+          <li><strong>Détection :</strong> SA ≠ BSSID, trames broadcast non attendues, pic soudain de management frames, STA déconnecté sans demande.</li>
+          <li><strong>Protection :</strong> activez WPA3 ou PMF (802.11w) — les déauth « forgés » sont alors ignorés par les stations.</li>
+        </ul>
+      </div>
+
+      <Lessons
+        how="La déauthentification est une trame de type management (Frame Control 0xC000) de seulement 26 octets : en-tête classique 802.11 (DA, SA, BSSID, séquence) suivi d’un reason code sur 2 octets. Elle n’est pas chiffrée — c’est précisément pour ça qu’elle peut être forgée : n’importe qui peut émettre une trame prétendant venir de l’AP. Votre compteur doit donc comparer l’adresse émetteur réelle (radiotap) au BSSID connu et repérer les pics de trames management non sollicitées."
+        defend={[
+          'PMF / 802.11w (« management frame protection ») : les stations ignorent les déauth non signées — la défense efficace.',
+          'WPA3 impose le PMF : passez en WPA3-personal si tous vos appareils le supportent.',
+          'Un compteur doit alerter sur SA ≠ BSSID et sur les déauth broadcast en rafale.',
+          'Isoler le réseau invité : une déauth ne touche pas les autres segmentations.',
+          'Gardez un AP de repli chiffré : la déauth ne casse pas le chiffrement, elle force juste une reconnexion.',
+        ]}
+      />
+    </ToolView>
+  )
 }
 
+// ---------------------------------------------------------------------------
+// 🔌 Port scanner (natif + fallback navigateur réel)
+// ---------------------------------------------------------------------------
+const PRESETS_APK = {
+  Web: [80, 443, 8080, 8443, 8000, 8888, 3000, 5000],
+  Système: [22, 21, 23, 25, 110, 139, 445, 3389],
+  Services: [53, 110, 143, 993, 995, 3306, 5432, 6379],
+}
+const PRESETS_WEB = { HTTPS: [443, 8443, 9443, 4443, 10443] }
+
 function PortsTool({ tool }) {
+  const isNative = nativeAvailable()
   const [host, setHost] = useState('')
-  const [sel, setSel] = useState('Web (8)')
+  const [sel, setSel] = useState(isNative ? 'Web' : 'HTTPS')
   const [res, setRes] = useState(null)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const presets = isNative ? PRESETS_APK : PRESETS_WEB
+  const ports = presets[sel] || Object.values(presets)[0]
+
   const run = async () => {
-    if (!nativeAvailable() || !host.trim()) return
+    const h = host.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '')
+    if (!h) return
     setBusy(true)
     setErr('')
     setRes(null)
     try {
-      const r = await portScan(host.trim(), PRESETS[sel])
-      setRes(r)
+      if (isNative) {
+        const r = await portScan(h, ports)
+        setRes({ mode: 'native', host: r.host, open: r.open, closed: r.closed, elapsed: r.elapsed })
+      } else {
+        const open = []
+        const closed = []
+        const timeout = []
+        const t0 = performance.now()
+        for (const p of ports) {
+          const url = `https://${h}:${p}/`
+          const tp = performance.now()
+          try {
+            await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(3000) })
+            open.push(p)
+          } catch (e) {
+            const ms = performance.now() - tp
+            if (e && (e.name === 'TimeoutError' || ms >= 2900)) timeout.push(p)
+            else closed.push(p)
+          }
+        }
+        setRes({ mode: 'web', host: h, open, closed, timeout, elapsed: Math.round(performance.now() - t0) })
+      }
     } catch (e) {
       setErr(e && e.message ? e.message : 'Scan impossible')
     } finally {
@@ -249,72 +423,77 @@ function PortsTool({ tool }) {
 
   return (
     <ToolView tool={tool}>
-      {!nativeAvailable() ? (
-        <ApkOnly tool={tool} />
-      ) : (
-        <>
-          <div className="card form-card">
-            <label className="field">
-              <span>Cible (votre machine, votre box, un serveur que vous administrez…)</span>
-              <input
-                className="input mono"
-                value={host}
-                onChange={(e) => setHost(e.target.value)}
-                placeholder="192.168.1.1 ou example.com"
-                autoCapitalize="off"
-                spellCheck={false}
-              />
-            </label>
-            <div className="chips">
-              {Object.keys(PRESETS).map((p) => (
-                <button key={p} className={`chip ${sel === p ? 'chip-active' : ''}`} onClick={() => setSel(p)} type="button">
-                  {p}
-                </button>
+      <div className="card form-card">
+        <label className="field">
+          <span>Cible (votre machine, votre box, un serveur que vous administrez…)</span>
+          <input
+            className="input mono"
+            value={host}
+            onChange={(e) => setHost(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && run()}
+            placeholder="192.168.1.1 ou example.com"
+            autoCapitalize="off"
+            spellCheck={false}
+          />
+        </label>
+        <div className="chips">
+          {Object.keys(presets).map((p) => (
+            <button key={p} className={`chip ${sel === p ? 'chip-active' : ''}`} onClick={() => setSel(p)} type="button">
+              {p} ({presets[p].length})
+            </button>
+          ))}
+        </div>
+        <button className="btn btn-primary" onClick={run} disabled={busy || !host.trim()} type="button">
+          {busy ? '⏳ Connexions en cours…' : `🔌 Scanner ${ports.length} ports`}
+        </button>
+        {!isNative && (
+          <span className="hint">
+            Mode navigateur : seuls les ports <strong>HTTPS</strong> sont testables (requêtes réelles,
+            limitées par le navigateur — un certificat auto-signé peut paraître « fermé »).
+          </span>
+        )}
+      </div>
+      <ErrBox msg={err} />
+
+      {res && (
+        <div className="card scan-result">
+          <div className="result-summary">
+            <strong>{res.open.length} port ouvert(s)</strong>
+            <span className="hint">
+              sur {res.open.length + res.closed.length + (res.timeout ? res.timeout.length : 0)} testés · {res.elapsed} ms
+            </span>
+          </div>
+          <div className="port-chips">
+            {res.open.map((p) => (
+              <span className="port-chip open" key={p}>{p} · {portName(p)}</span>
+            ))}
+            {res.open.length === 0 && <span className="hint">Aucun port ouvert détecté.</span>}
+          </div>
+          {res.timeout && res.timeout.length > 0 && (
+            <div className="port-chips">
+              {res.timeout.map((p) => (
+                <span className="port-chip warn" key={p}>{p} · timeout (filtré ?)</span>
               ))}
             </div>
-            <button className="btn btn-primary" onClick={run} disabled={busy || !host.trim()} type="button">
-              {busy ? '⏳ Connexions en cours…' : `🔌 Scanner ${PRESETS[sel].length} ports`}
-            </button>
-          </div>
-          <ErrBox msg={err} />
-
-          {res && (
-            <div className="card scan-result">
-              <div className="result-summary">
-                <strong>
-                  {res.open.length} port{res.open.length > 1 ? 's' : ''} ouvert{res.open.length > 1 ? 's' : ''}
-                </strong>
-                <span className="hint">
-                  sur {res.open.length + res.closed.length} testés · {res.elapsed} ms
-                </span>
-              </div>
-              <div className="port-chips">
-                {res.open.map((p) => (
-                  <span className="port-chip open" key={p}>{p} · {portName(p)}</span>
-                ))}
-                {res.open.length === 0 && <span className="hint">Aucun port de la liste ne répond — bonne posture de sécurité.</span>}
-              </div>
-              <details>
-                <summary className="hint">Voir les ports fermés ({res.closed.length})</summary>
-                <div className="port-chips">
-                  {res.closed.map((p) => (
-                    <span className="port-chip" key={p}>{p}</span>
-                  ))}
-                </div>
-              </details>
-            </div>
           )}
-        </>
+          <details>
+            <summary className="hint">Fermés ({res.closed.length})</summary>
+            <div className="port-chips">
+              {res.closed.map((p) => (
+                <span className="port-chip" key={p}>{p}</span>
+              ))}
+            </div>
+          </details>
+        </div>
       )}
 
       <Lessons
-        how="Un port est un « numéro de porte » dans une machine : 80/443 pour le web, 22 pour SSH, 3306 pour MySQL… Le scanner tente une vraie connexion TCP (poignée de main SYN) sur chaque numéro avec un délai de 400 ms : si la cible répond « bienvenue », le port est ouvert ; si elle répond « refus » ou reste silencieux, le port est fermé ou filtré. C’est exactement ce que font les moteurs de scan (Shodan, Nmap) pour cartographier Internet — et ce que font les attaquants avant d’exploiter un service."
+        how="Chaque port est testé par une vraie connexion TCP : si la cible accepte le handshake en moins de 400 ms, il est ouvert. En mode navigateur, seule l’issue HTTPS est observable (le navigateur ne fait pas de TCP brut) : le test reste réel mais partiel."
         defend={[
-          'Fermez ou filtrez tout port inutile : chaque service ouvert est une porte d’entrée supplémentaire.',
-          'Mettez à jour les services exposés (SSH, bases de données) : les ports ouverts vulnérables sont scannés en continu sur Internet.',
-          'Ne publiez jamais un service de gestion (3389 RDP, 5432 Postgres) sur Internet — passez par un VPN ou un tunnel.',
-          'Un pare-feu qui répond « timeout » plutôt que « refus » réduit la visibilité des attaquants (stealth, à ne pas confondre avec une protection).',
-          'Sur votre réseau domestique : la box fait déjà filtrer l’extérieur, mais vérifiez les ports « redirections » oublés dans son admin.',
+          'Fermez tout port inutile : chaque service ouvert est une porte d’entrée.',
+          'Mettez à jour les services exposés (SSH, bases de données).',
+          'Ne publiez jamais RDP/SSH/Postgres sur Internet : passez par un VPN.',
+          'Vérifiez les redirections de ports oubliées dans l’admin de la box.',
         ]}
       />
     </ToolView>
@@ -327,12 +506,12 @@ function portName(p) {
       139: 'NetBIOS', 143: 'IMAP', 443: 'HTTPS', 445: 'SMB', 993: 'IMAPS', 995: 'POP3S',
       3306: 'MySQL', 3389: 'RDP', 5432: 'PostgreSQL', 6379: 'Redis', 8000: 'HTTP-8000',
       8080: 'HTTP-proxy', 8443: 'HTTPS-alt', 8888: 'HTTP-8888', 3000: 'Dev-3000',
-      5000: 'Dev-5000' }[p] || 'service'
+      5000: 'Dev-5000', 9443: 'HTTPS-9443', 4443: 'HTTPS-4443', 10443: 'HTTPS-10443' }[p] || 'service'
   )
 }
 
 // ---------------------------------------------------------------------------
-// 🔐 Certificat TLS réel
+// 🔐 Certificat TLS
 // ---------------------------------------------------------------------------
 function TlsTool({ tool }) {
   const [host, setHost] = useState('github.com')
@@ -362,19 +541,18 @@ function TlsTool({ tool }) {
         <>
           <div className="card form-card">
             <label className="field">
-              <span>Domaine à interroger</span>
+              <span>Domaine</span>
               <input
                 className="input mono"
                 value={host}
                 onChange={(e) => setHost(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && run()}
-                placeholder="example.com"
                 autoCapitalize="off"
                 spellCheck={false}
               />
             </label>
             <button className="btn btn-primary" onClick={run} disabled={busy || !host.trim()} type="button">
-              {busy ? '⏳ Poignée de main TLS…' : '🔐 Interroger le certificat'}
+              {busy ? '⏳ Handshake…' : '🔐 Lire le certificat'}
             </button>
           </div>
           <ErrBox msg={err} />
@@ -385,59 +563,37 @@ function TlsTool({ tool }) {
                 <div>
                   <div className="scan-host mono">{res.host}</div>
                   <div className={`scan-verdict ${res.expired ? 'tone-bad' : 'tone-ok'}`}>
-                    {res.expired ? '⚠️ Certificat EXPIRÉ' : '✅ Certificat valide'}
+                    {res.expired ? '⚠️ EXPIRÉ' : '✅ Valide'}
                   </div>
                 </div>
-                <div className="scan-score">
-                  {res.keySize}
-                  <small> bits</small>
-                </div>
+                <div className="scan-score">{res.keySize}<small> bits</small></div>
               </div>
-
               <div className="exif-grid">
                 <Exif k="Sujet" v={res.subject} />
-                <Exif k="Émetteur (CA)" v={res.issuer} />
-                <Exif k="Valide du" v={res.notBefore} />
-                <Exif k="Valide jusqu’au" v={res.notAfter} tone={res.expired ? 'bad' : 'ok'} />
-                <Exif k="Algorithme de clé" v={`${res.keyAlg} ${res.keySize} bits`} />
-                <Exif k="Signature" v={res.sigAlg} />
-                <Exif k="Protocole / suite" v={`${res.protocol} · ${res.cipher}`} />
+                <Exif k="Émetteur" v={res.issuer} />
+                <Exif k="Expire le" v={res.notAfter} tone={res.expired ? 'bad' : 'ok'} />
+                <Exif k="Clé" v={`${res.keyAlg} ${res.keySize} bits`} />
+                <Exif k="Protocole" v={`${res.protocol} · ${res.cipher}`} />
                 <Exif k="Chaîne" v={`${res.chainLength} certificat(s)`} />
               </div>
-
               {res.sans.length > 0 && (
-                <div>
-                  <div className="findings-title">Noms couverts (SAN)</div>
-                  <div className="port-chips">
-                    {res.sans.slice(0, 12).map((s) => (
-                      <span className="port-chip" key={s}>{s}</span>
-                    ))}
-                    {res.sans.length > 12 && <span className="hint">+{res.sans.length - 12}…</span>}
-                  </div>
+                <div className="port-chips">
+                  {res.sans.slice(0, 10).map((s) => (
+                    <span className="port-chip" key={s}>{s}</span>
+                  ))}
                 </div>
               )}
-
-              <div>
-                <div className="findings-title">Chaîne de confiance</div>
-                <ol className="chain-list">
-                  {res.chain.map((c, i) => (
-                    <li key={i}><code className="mono">{c}</code></li>
-                  ))}
-                </ol>
-              </div>
             </div>
           )}
         </>
       )}
 
       <Lessons
-        how="Ici, le téléphone effectue une vraie connexion TLS au domaine : négociation de version (TLS 1.2/1.3), choix de la suite de chiffrement, puis réception du certificat présenté par le serveur. Ce certificat X.509 contient le nom du site (SAN), la clé publique, la durée de validité, et surtout la signature d’une autorité de certification (CA) déjà acceptée par votre appareil : c’est la chaîne de confiance qui empêche un pirate d’écouter ou d’usurper le site en interceptant la connexion."
+        how="Vraie connexion TLS : le serveur livre son certificat X.509 signé par une autorité de confiance déjà acceptée par l’appareil. C’est cette chaîne qui empêche l’usurpation de site et l’écoute."
         defend={[
-          'Un certificat expiré ou au nom différent = sortez immédiatement : c’est le signe d’un faux site ou d’une interception.',
-          'Vérifiez l’émetteur : Let’s Encrypt, DigiCert, Sectigo… sont légitimes ; un nom inconnu doit alerter.',
-          'La connexion à un site en HTTP (sans certificat) laisse tout voir : identifiants compris.',
-          'Ne cliquez jamais sur « continuer malgré l’avertissement » sur un site où vous vous connectez.',
-          'La taille de clé et le protocole comptent : refusez TLS 1.0/1.1 obsolètes, exigez au moins RSA 2048 ou ECDSA.',
+          'Nom différent ou certificat expiré : sortez immédiatement.',
+          'Vérifiez l’émetteur (Let’s Encrypt, DigiCert…) avant de saisir un mot de passe.',
+          'Ne validez jamais un avertissement de certificat sur un site de connexion.',
         ]}
       />
     </ToolView>
@@ -454,15 +610,15 @@ function Exif({ k, v, tone }) {
 }
 
 // ---------------------------------------------------------------------------
-// 📝 Audit HTTP réel
+// 📝 Audit HTTP
 // ---------------------------------------------------------------------------
 const HEADERS_DESC = {
-  'Strict-Transport-Security': 'Force HTTPS à l’avenir (anti downgrade)',
-  'Content-Security-Policy': 'Limite les sources de contenu (anti XSS)',
-  'X-Frame-Options': 'Interdit le clickjacking (iframe)',
-  'X-Content-Type-Options': 'Empêche le MIME-sniffing',
-  'Referrer-Policy': 'Contrôle ce qui fuit dans les liens sortants',
-  'Permissions-Policy': 'Désactive caméra/micro/géo inutiles',
+  'Strict-Transport-Security': 'Force HTTPS (anti downgrade)',
+  'Content-Security-Policy': 'Anti XSS',
+  'X-Frame-Options': 'Anti clickjacking',
+  'X-Content-Type-Options': 'Anti MIME-sniffing',
+  'Referrer-Policy': 'Contrôle des fuites de liens',
+  'Permissions-Policy': 'Caméra/micro/géo désactivés',
 }
 
 function HeadersTool({ tool }) {
@@ -493,7 +649,7 @@ function HeadersTool({ tool }) {
         <>
           <div className="card form-card">
             <label className="field">
-              <span>URL à auditer (votre site, un site que vous administrez…)</span>
+              <span>URL à auditer</span>
               <input
                 className="input"
                 value={url}
@@ -505,7 +661,7 @@ function HeadersTool({ tool }) {
               />
             </label>
             <button className="btn btn-primary" onClick={run} disabled={busy || !url.trim()} type="button">
-              {busy ? '⏳ Requête en cours…' : '📝 Analyser les en-têtes'}
+              {busy ? '⏳ Requête…' : '📝 Analyser'}
             </button>
           </div>
           <ErrBox msg={err} />
@@ -515,16 +671,10 @@ function HeadersTool({ tool }) {
               <div className="scan-head">
                 <div>
                   <div className="scan-host mono">{res.finalUrl}</div>
-                  <div className={`scan-verdict ${res.code < 400 ? 'tone-ok' : 'tone-bad'}`}>
-                    HTTP {res.code} {res.redirected ? '· redirection suivie' : ''}
-                  </div>
+                  <div className={`scan-verdict ${res.code < 400 ? 'tone-ok' : 'tone-bad'}`}>HTTP {res.code}</div>
                 </div>
-                <div className="scan-score">
-                  {res.score}
-                  <small>/{res.maxScore}</small>
-                </div>
+                <div className="scan-score">{res.score}<small>/{res.maxScore}</small></div>
               </div>
-
               <div className="check-list">
                 {Object.keys(HEADERS_DESC).map((hname) => {
                   const present = res.present.includes(hname)
@@ -539,35 +689,18 @@ function HeadersTool({ tool }) {
                   )
                 })}
               </div>
-
-              {res.cookieSecure !== undefined && (
-                <div className={`advice ${res.cookieSecure && res.cookieHttpOnly ? 'tone-ok' : 'tone-warn'}`}>
-                  🍪 Cookie détecté : Secure={res.cookieSecure ? '✓' : '✗'} · HttpOnly={res.cookieHttpOnly ? '✓' : '✗'} ·
-                  SameSite={res.cookieSameSite ? '✓' : '✗'}
-                </div>
-              )}
-
-              <div className={`advice ${res.score >= 5 ? 'tone-ok' : res.score >= 3 ? 'tone-warn' : 'tone-bad'}`}>
-                💡 Score {res.score}/{res.maxScore} —{' '}
-                {res.score >= 5
-                  ? 'excellente hygiène d’en-têtes.'
-                  : res.score >= 3
-                    ? 'correct, mais des protections manquent.'
-                    : 'le site est exposé : manque de protections côté navigateur.'}
-              </div>
             </div>
           )}
         </>
       )}
 
       <Lessons
-        how="L’app émet une vraie requête HTTP vers l’URL et lit la première ligne de réponse ainsi que ses en-têtes : ce sont les instructions que le serveur donne au navigateur avant même d’envoyer la page. Chaque en-tête manquant correspond à une protection désactivée : sans HSTS, une connexion HTTP en clair reste possible ; sans CSP, une faille XSS peut charger un script externe ; sans X-Frame-Options, votre page peut être recouverte d’une iframe invisible."
+        how="Vraie requête HTTP : les en-têtes de réponse disent au navigateur quoi protéger. Chaque en-tête absent est une protection désactivée côté site."
         defend={[
-          'Activez HSTS + redirection HTTP→HTTPS sur tous vos domaines.',
-          'Déployez une Content-Security-Policy stricte : elle bloque scripts et ressources non autorisées.',
-          'Ajoutez X-Frame-Options: SAMEORIGIN (ou frame-ancestors CSP) contre le clickjaging.',
-          'Marquez les cookies Secure; HttpOnly; SameSite=Lax — surtout pour les sessions.',
-          'Masquez la version des serveurs (Server: nginx/1.2.3) : elle aide les attaquants à trouver des failles connues.',
+          'Activez HSTS + redirection HTTP→HTTPS.',
+          'Déployez une CSP stricte contre les XSS.',
+          'X-Frame-Options: SAMEORIGIN contre le clickjaging.',
+          'Cookies : Secure; HttpOnly; SameSite=Lax.',
         ]}
       />
     </ToolView>
@@ -575,7 +708,7 @@ function HeadersTool({ tool }) {
 }
 
 // ---------------------------------------------------------------------------
-// 🔵 Scanner BLE réel
+// 🔵 BLE réel
 // ---------------------------------------------------------------------------
 function BleTool({ tool }) {
   const [device, setDevice] = useState(null)
@@ -589,12 +722,11 @@ function BleTool({ tool }) {
     setDevice(null)
     setBusy(true)
     try {
-      const d = await bleChooseDevice()
-      setDevice(d)
+      setDevice(await bleChooseDevice())
     } catch (e) {
-      if (e && e.name === 'NotFoundError') setErr('Aucun périphérique sélectionné.')
-      else if (e && e.message === 'UNSUPPORTED') setErr('Web Bluetooth non pris en charge sur ce navigateur (Chrome/Edge requis).')
-      else setErr('Scan impossible : ' + (e && e.message ? e.message : 'erreur'))
+      if (e && e.name === 'NotFoundError') setErr('Aucun appareil sélectionné.')
+      else if (e && e.message === 'UNSUPPORTED') setErr('Web Bluetooth nécessite Chrome/Edge.')
+      else setErr('Scan impossible : ' + (e && e.message ? e.message : ''))
     } finally {
       setBusy(false)
     }
@@ -606,7 +738,7 @@ function BleTool({ tool }) {
     try {
       setServices(await bleReadServices(device))
     } catch (e) {
-      setErr('Connexion GATT impossible : ' + (e && e.message ? e.message : ''))
+      setErr('Connexion impossible : ' + (e && e.message ? e.message : ''))
     } finally {
       setBusy(false)
     }
@@ -614,53 +746,40 @@ function BleTool({ tool }) {
 
   return (
     <ToolView tool={tool}>
-      <>
-        <div className="card form-card">
-          <p className="hint">
-            Ouvre le <strong>scanner Bluetooth système</strong> du téléphone : les périphériques
-            affichés sont de vrais appareils à proximité, découverts par radio BLE (2,4 GHz).
-          </p>
-          <button className="btn btn-primary" onClick={choose} disabled={busy || !bleSupported()} type="button">
-            {busy ? '⏳ Recherche…' : '🔵 Scanner les périphériques réels'}
-          </button>
-          {!bleSupported() && (
-            <div className="warn-note">Web Bluetooth nécessite Chrome/Edge (Android, Windows, macOS). Safari/iOS non supporté.</div>
-          )}
-          <ErrBox msg={err} />
-        </div>
+      <div className="card form-card">
+        <button className="btn btn-primary" onClick={choose} disabled={busy || !bleSupported()} type="button">
+          {busy ? '⏳ Recherche…' : '🔵 Scanner les périphériques'}
+        </button>
+        {!bleSupported() && <div className="warn-note">Chrome/Edge requis (Safari/iOS non supporté).</div>}
+        <ErrBox msg={err} />
+      </div>
 
-        {device && (
-          <div className="card scan-result">
-            <div className="scan-verdict tone-ok">✅ Périphérique détecté</div>
-            <div className="exif-grid">
-              <Exif k="Nom" v={device.name || '(sans nom — advertising anonyme)'} />
-              <Exif k="Identifiant" v={device.id} />
-            </div>
-            <button className="btn" onClick={connect} disabled={busy} type="button">
-              {busy ? '⏳ Connexion…' : 'Se connecter et lister les services GATT'}
-            </button>
-            {services && (
-              <div>
-                <div className="findings-title">Services exposés ({services.length})</div>
-                <div className="port-chips">
-                  {services.map((s) => (
-                    <span className="port-chip" key={s.uuid} title={s.uuid}>{s.name}</span>
-                  ))}
-                </div>
-              </div>
-            )}
+      {device && (
+        <div className="card scan-result">
+          <div className="scan-verdict tone-ok">✅ {device.name || '(sans nom)'}</div>
+          <div className="exif-grid">
+            <Exif k="ID" v={device.id} />
           </div>
-        )}
-      </>
+          <button className="btn" onClick={connect} disabled={busy} type="button">
+            {busy ? '⏳…' : 'Lister les services GATT'}
+          </button>
+          {services && (
+            <div className="port-chips">
+              {services.map((s) => (
+                <span className="port-chip" key={s.uuid} title={s.uuid}>{s.name}</span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <Lessons
-        how="Le Bluetooth Low Energy fonctionne par « publicités » : les périphériques diffusent en boucle de petites trames (nom, type, services) sur le canal 37/38/39. Le téléphone les écoute et les agrège — c’est ce que vous voyez dans la fenêtre système. Ensuite, la connexion GATT ouvre des « services » (batterie, informations matériel, HID…) que l’app peut lire. Ces mêmes publicités sont ce que les traceurs du type AirTag utilisent, et ce que les attaquants « spamment » pour faire apparaître des popups d’appairage."
+        how="Le BLE fonctionne par publicités radio continues (nom, type, services). Le scanner système les agrège ; la connexion GATT ouvre les services lisibles."
         defend={[
-          'Refusez toute demande d’appairage inattendue : elle peut appairer un clavier qui enregistre vos frappes.',
-          'Bluetooth : hors = hors, surtout en déplacement — la portée d’un BLE dépasse souvent 30 m.',
-          'Mettez à jour le système : les correctifs colmatent les failles d’empairage (KNOB, BLUR, BIAS).',
-          'Coupez le Bluetooth en lieu public : les publicités de localisation révèlent votre présence à qui écoute.',
-          'Les traceurs détectables (AirTag, SmartTag) sont une bonne chose : acceptez les alertes « objet inconnu qui vous suit ».',
+          'Refusez les appairages inattendus (clavier espion possible).',
+          'Bluetooth hors en déplacement : la portée dépasse 30 m.',
+          'Mettez à jour le système (failles d’empairage).',
+          'Acceptez les alertes « objet inconnu qui vous suit ».',
         ]}
       />
     </ToolView>
@@ -668,7 +787,7 @@ function BleTool({ tool }) {
 }
 
 // ---------------------------------------------------------------------------
-// 📇 Lecteur NFC réel
+// 📇 NFC réel
 // ---------------------------------------------------------------------------
 function NfcTool({ tool }) {
   const [listening, setListening] = useState(false)
@@ -684,47 +803,38 @@ function NfcTool({ tool }) {
       )
       setListening(true)
     } catch (e) {
-      if (e && e.message === 'UNSUPPORTED') setErr('Web NFC non supporté : utilisez Chrome sur Android (APK inclus).')
+      if (e && e.message === 'UNSUPPORTED') setErr('Web NFC : Chrome sur Android uniquement (APK inclus).')
       else setErr('Lecture impossible : ' + (e && e.message ? e.message : ''))
     }
   }
 
   return (
     <ToolView tool={tool}>
-      <>
-        <div className="card form-card">
-          <p className="hint">
-            Active la <strong>vraie antenne NFC</strong> du téléphone (13,56 MHz). Approchez une
-            étiquette, carte de transport, badge ou tag — les données NDEF lues s’affichent en direct.
-          </p>
-          <button className="btn btn-primary" onClick={start} disabled={listening} type="button">
-            {listening ? '📡 En attente d’une étiquette…' : '📇 Lancer la lecture NFC'}
-          </button>
-          <ErrBox msg={err} />
-        </div>
+      <div className="card form-card">
+        <button className="btn btn-primary" onClick={start} disabled={listening} type="button">
+          {listening ? '📡 Approchez une étiquette…' : '📇 Lancer la lecture'}
+        </button>
+        <ErrBox msg={err} />
+      </div>
 
-        {records.length > 0 && (
-          <div className="card scan-result">
-            <div className="findings-title">Étiquettes lues</div>
-            {records.map((r, i) => (
-              <div className="nfc-record" key={i}>
-                <span className="sec-chip sec-wpa2">{r.type}</span>
-                <code className="mono">{r.text}</code>
-                <span className="hint">{r.at}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </>
+      {records.length > 0 && (
+        <div className="card scan-result">
+          {records.map((r, i) => (
+            <div className="nfc-record" key={i}>
+              <span className="sec-chip sec-wpa2">{r.type}</span>
+              <code className="mono">{r.text}</code>
+              <span className="hint">{r.at}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       <Lessons
-        how="NFC (Near Field Communication) échange des données par couplage inductif à 13,56 MHz sur quelques centimètres. Les étiquettes contiennent une petite mémoire avec un ou plusieurs enregistrements NDEF : texte, URL, contact (vCard), configuration Wi-Fi… Le téléphone émet une sonde d’activation, sélectionne le protocole et lit la mémoire. Les badges d’accès à 125 kHz (MIFARE Classic, EM4100) utilisent un autre protocole : leur UID de 4 à 7 octets est lisible et copiable — c’est pourquoi certains sont répliqués en deux minutes."
+        how="NFC lit la mémoire d’une étiquette (texte, URL, contact…) en couplage inductif à 13,56 MHz sur quelques centimètres."
         defend={[
-          'Ne déposez pas votre badge d’accès près d’un téléphone inconnu : les données sont lisibles sans votre accord.',
-          'Les étiquettes NFC sont programmables : un sticker malveillant peut lancer une URL ou un Wi-Fi piégé — vérifiez avant d’appairer.',
-          'Le paiement sans contact utilise une cryptographie à usage unique : contrairement à un badge statique, la copie est inutile.',
-          'Désactivez le NFC sur les cartes de fidélité/accès que vous n’utilisez pas (mode portefeuille).',
-          'Si votre badge ouvre une porte : demandez au service physique de passer sur des cartes chiffrées (DESFire) dont l’UID ne suffit pas à cloner.',
+          'Les badges d’accès à UID statique se clonent : exigez des cartes chiffrées.',
+          'Un sticker NFC piégé peut lancer une URL : vérifiez avant d’appuyer.',
+          'Le paiement sans contact utilise un code à usage unique : la copie est inutile.',
         ]}
       />
     </ToolView>
@@ -732,7 +842,7 @@ function NfcTool({ tool }) {
 }
 
 // ---------------------------------------------------------------------------
-// 🌐 Réseau & DNS réel
+// 🌐 Réseau & DNS
 // ---------------------------------------------------------------------------
 const DNS_TYPES_LIST = ['A', 'AAAA', 'CNAME', 'MX', 'NS', 'TXT']
 
@@ -749,7 +859,7 @@ function NetTool({ tool }) {
     let alive = true
     networkInfo()
       .then((r) => alive && setInfo(r))
-      .catch((e) => alive && setErrInfo('IP publique injoignable : ' + e.message))
+      .catch((e) => alive && setErrInfo('IP injoignable : ' + e.message))
     return () => {
       alive = false
     }
@@ -771,31 +881,28 @@ function NetTool({ tool }) {
   return (
     <ToolView tool={tool}>
       <div className="card scan-result">
-        <div className="findings-title">🌐 Votre vue sur Internet (requis réel)</div>
+        <div className="findings-title">🌐 Votre IP publique</div>
         {errInfo && <ErrBox msg={errInfo} />}
         {info ? (
           <div className="exif-grid">
-            <Exif k="IP publique" v={info.ip} />
-            <Exif k="FAI / réseau" v={info.isp || info.org || '—'} />
-            <Exif k="ASN" v={info.asn || '—'} />
-            <Exif k="Localisation" v={[info.city, info.region, info.country].filter(Boolean).join(', ') || '—'} />
-            <Exif k="Fuseau horaire" v={info.timezone || '—'} />
+            <Exif k="IP" v={info.ip} />
+            <Exif k="FAI" v={info.isp || info.org || '—'} />
+            <Exif k="Lieu" v={[info.city, info.country].filter(Boolean).join(', ') || '—'} />
           </div>
         ) : (
-          !errInfo && <span className="hint">Interrogation de ipwho.is…</span>
+          !errInfo && <span className="hint">Interrogation…</span>
         )}
       </div>
 
       <div className="card form-card">
-        <div className="findings-title">🔎 Résolution DNS réelle (Google / Cloudflare DoH)</div>
+        <div className="findings-title">🔎 Résolution DNS réelle</div>
         <label className="field">
-          <span>Nom de domaine</span>
+          <span>Domaine</span>
           <input
             className="input mono"
             value={name}
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && lookup()}
-            placeholder="exemple.fr"
             autoCapitalize="off"
             spellCheck={false}
           />
@@ -808,20 +915,20 @@ function NetTool({ tool }) {
           ))}
         </div>
         <button className="btn btn-primary" onClick={lookup} disabled={busyDns || !name.trim()} type="button">
-          {busyDns ? '⏳ Interrogation…' : 'Lancer la résolution'}
+          {busyDns ? '⏳…' : 'Résoudre'}
         </button>
         <ErrBox msg={dnsErr} />
         {dns && (
           dns.answers.length === 0 ? (
-            <div className="hint">Aucun enregistrement {rtype} (statut {dns.status}).</div>
+            <span className="hint">Aucun enregistrement {rtype}.</span>
           ) : (
             <div className="check-list">
               {dns.answers.map((a, i) => (
                 <div className="check-item st-ok" key={i}>
                   <span className="st st-ok">✓</span>
                   <div>
-                    <strong>{a.type} · {a.name}</strong>
-                    <p className="mono" style={{ wordBreak: 'break-all' }}>{a.data} (TTL {a.ttl} s)</p>
+                    <strong>{a.type}</strong>
+                    <p className="mono" style={{ wordBreak: 'break-all' }}>{a.data} · TTL {a.TTL || a.ttl}s</p>
                   </div>
                 </div>
               ))}
@@ -831,13 +938,11 @@ function NetTool({ tool }) {
       </div>
 
       <Lessons
-        how="Deux vraies requêtes partent d’ici : votre adresse IP publique est interrogeée auprès d’un service de géolocalisation (ce que voit un site quand vous le visitez), puis le domaine est résolu via DNS-over-HTTPS : la question « example.com donne quelle adresse ? » part en clair chiffré vers un résolveur Google ou Cloudflare, qui répond avec les enregistrements A (IPv4), AAAA (IPv6), MX (courrier), NS (serveurs de noms) et TXT. Le DNS est l’annuaire d’Internet : le maquiller, c’est détourner tout le trafic d’un domaine."
+        how="Deux requêtes réelles : votre IP publique via un service de géolocalisation, et le DNS-over-HTTPS vers Google/Cloudflare (l’annuaire d’Internet, en clair chiffré)."
         defend={[
-          'Votre IP publique révèle votre FAI et souvent votre ville : derrière un VPN, elle montre celle du serveur VPN.',
-          'Utilisez DNS-over-HTTPS ou DNS-over-TLS : sans cela, votre FAI voit tous les domaines que vous consultez.',
-          'Un DNS empoisonné renvoie vers un faux site — d’où l’importance de HTTPS (le certificat doit quand même correspondre).',
-          'Les enregistrements MX mal configurés peuvent laisser le courrier d’une entreprise partir ailleurs : vérifiez-les.',
-          'Sur un réseau d’entreprise ou un Wi-Fi public, un faux résolveur (DHCP piégé) peut tout détourner : préférez un resolveur connu en DoH.',
+          'Votre IP révèle FAI et ville : derrière un VPN, c’est celle du serveur.',
+          'DoH/DoT masque vos consultations à votre FAI.',
+          'Un DNS falsifié détourne le trafic — HTTPS reste votre filet.',
         ]}
       />
     </ToolView>
@@ -845,7 +950,7 @@ function NetTool({ tool }) {
 }
 
 // ---------------------------------------------------------------------------
-// 🕵️ Fuite WebRTC réel
+// 🕵️ Fuite WebRTC
 // ---------------------------------------------------------------------------
 function LeakTool({ tool }) {
   const [res, setRes] = useState(null)
@@ -859,24 +964,18 @@ function LeakTool({ tool }) {
     setBusy(false)
   }
 
-  const local = res ? res.ips.filter((i) => !/^\d+\.\d+\.\d+\.\d+$/.test(i) || !isPrivate(i)) : []
-
   return (
     <ToolView tool={tool}>
       <div className="card form-card">
-        <p className="hint">
-          Test <strong>réel</strong> : le navigateur établit une session ICE/STUN pour découvrir ses
-          adresses réseau — lesquelles fuient potentiellement même derrière un VPN.
-        </p>
         <button className="btn btn-primary" onClick={run} disabled={busy} type="button">
-          {busy ? '⏳ Collecte des candidats ICE (3,5 s)…' : '🕵️ Lancer le test de fuite'}
+          {busy ? '⏳ Collecte (3,5 s)…' : '🕵️ Lancer le test'}
         </button>
 
         {res && (
           res.supported === false ? (
-            <div className="warn-note">WebRTC non supporté sur ce navigateur — rien à fuiter ici.</div>
+            <div className="warn-note">WebRTC non supporté ici.</div>
           ) : res.ips.length === 0 ? (
-            <div className="ok-note card">✅ Aucune adresse IP collectée : les candidats sont masqués (mDNS) — bonne configuration.</div>
+            <div className="ok-note card">✅ Aucune IP révélée (masquage mDNS actif).</div>
           ) : (
             <div className="check-list">
               {res.ips.map((ip) => {
@@ -886,7 +985,7 @@ function LeakTool({ tool }) {
                     <span className={`st ${priv ? 'st-warn' : 'st-ok'}`}>{priv ? '!' : '✓'}</span>
                     <div>
                       <strong className="mono">{ip}</strong>
-                      <p>{priv ? 'IP locale : visible par les sites WebRTC (fuite potentielle derrière un VPN).' : 'IP publique ou candidate révélée.'}</p>
+                      <p>{priv ? 'IP locale visible malgré un VPN.' : 'IP publique révélée.'}</p>
                     </div>
                   </div>
                 )
@@ -897,13 +996,11 @@ function LeakTool({ tool }) {
       </div>
 
       <Lessons
-        how="WebRTC (utilisé par les visioconférences) a besoin des adresses IP réelles de votre machine pour fonctionner directement entre pairs. Pour cela, le navigateur interroge des serveurs STUN et liste ses candidats réseau — y compris votre IP locale 192.168.x.x, qui n’apparaît jamais dans une simple requête HTTP. Résultat : un site peut apprendre votre adresse interne (révélation de votre position derrière un NAT) et contourner partiellement un VPN qui ne capture pas ce trafic."
+        how="WebRTC (visio) découvre vos adresses réelles via STUN pour la communication directe — y compris votre IP locale, invisible en HTTP classique."
         defend={[
-          'Les fuites WebRTC révèlent votre IP réelle même avec un VPN : vérifiez-le et désactivez WebRTC si nécessaire.',
-          'Sur Firefox : media.peerconnection.enabled = false ; sur Chrome, un réglage « non proxy only » limite les candidats.',
-          'Les extensions « WebRTC leak prevent » font exactement ce blocage.',
-          'Un bon VPN bloque le trafic STUN à travers son tunnel : testez-le avec ce module.',
-          'Votre IP locale sur le WebRTC indique aussi que le site connaît votre topologie — un argument de plus pour le cloisonnement réseau.',
+          'Testez votre VPN avec ce module : une fuite le rend inutile.',
+          'Désactivez WebRTC dans le navigateur si vous utilisez un VPN.',
+          'Firefox : media.peerconnection.enabled = false.',
         ]}
       />
     </ToolView>
@@ -919,4 +1016,16 @@ function isPrivate(ip) {
     /^f[cde]/i.test(ip) ||
     ip === '::1'
   )
+}
+
+const VIEWS = {
+  wifi: WifiTool,
+  deauth: DeauthKit,
+  ports: PortsTool,
+  tls: TlsTool,
+  headers: HeadersTool,
+  ble: BleTool,
+  nfc: NfcTool,
+  net: NetTool,
+  leak: LeakTool,
 }

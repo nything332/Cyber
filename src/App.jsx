@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Home from './screens/Home.jsx'
 import Tools from './screens/Tools.jsx'
 import Scanner from './screens/Scanner.jsx'
@@ -18,6 +18,20 @@ const TABS = [
 export default function App() {
   const [tab, setTab] = useState('home')
   const [learnSection, setLearnSection] = useState(null)
+  const [simple, setSimple] = useState(() => {
+    try {
+      return localStorage.getItem('cg_simple') === '1'
+    } catch {
+      return false
+    }
+  })
+
+  useEffect(() => {
+    document.body.classList.toggle('simple', simple)
+    try {
+      localStorage.setItem('cg_simple', simple ? '1' : '0')
+    } catch { /* ignore */ }
+  }, [simple])
 
   const go = (t, section) => {
     if (t === 'learn' && section) setLearnSection(section)
@@ -34,7 +48,17 @@ export default function App() {
             <div className="brand-sub">Cybersécurité mobile</div>
           </div>
         </div>
-        <span className="live-dot" title="Analyse 100 % locale" />
+        <div className="topbar-actions">
+          <button
+            className="simple-toggle"
+            onClick={() => setSimple(!simple)}
+            title="Interface simple : moins de textes, boutons plus gros"
+            type="button"
+          >
+            {simple ? 'Aa−' : 'Aa+'}
+          </button>
+          <span className="live-dot" title="Analyse 100 % locale" />
+        </div>
       </header>
 
       <main className="content" key={tab}>
