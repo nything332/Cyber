@@ -1570,3 +1570,158 @@ details summary { cursor: pointer; }
 }
 
 .takeaway .defend-list li::marker { color: var(--ok); }
+
+/* ============================================================
+   Bruce : menu simple + replis + kit anti-deauth
+   ============================================================ */
+
+.bruce-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.bruce-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(160deg, var(--card), var(--card-2));
+  color: var(--txt);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, transform 0.08s;
+}
+
+.bruce-item:hover { border-color: rgba(34, 211, 238, 0.5); }
+.bruce-item:active { transform: scale(0.985); }
+
+.bi-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  background: rgba(34, 211, 238, 0.1);
+  border-radius: 12px;
+}
+
+.bi-text { flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.bi-text strong { font-size: 15px; }
+.bi-text small { font-size: 11.5px; color: var(--mut); }
+
+.bruce-item .mode-chip { position: static; flex-shrink: 0; }
+.bi-arrow { color: var(--acc); font-size: 20px; font-weight: 700; }
+
+/* Replis « comment ça marche / se défendre » */
+.fold {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  overflow: hidden;
+}
+
+.fold summary {
+  padding: 12px 14px;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.fold summary::-webkit-details-marker { display: none; }
+
+.fold summary::after {
+  content: '›';
+  margin-left: auto;
+  color: var(--acc);
+  font-size: 17px;
+  transition: transform 0.15s;
+}
+
+.fold[open] summary::after { transform: rotate(90deg); }
+
+.fold > p,
+.fold > ul {
+  margin: 0;
+  padding: 0 14px 13px;
+  font-size: 13px;
+  color: var(--mut);
+  line-height: 1.55;
+}
+
+/* Kit anti-deauth */
+.mac-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.frame-fields { display: flex; flex-direction: column; gap: 7px; margin-bottom: 11px; }
+
+.frame-field {
+  background: #0a1122;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 11px;
+}
+
+.ff-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ff-head strong { font-size: 12.5px; }
+.ff-hex { font-size: 12px; color: #a5f3fc; }
+.frame-field small { font-size: 11px; color: var(--mut); }
+
+.port-chip.warn {
+  background: rgba(251, 191, 36, 0.13);
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fcd34d;
+}
+
+/* ============================================================
+   Mode simple global
+   ============================================================ */
+
+.simple-toggle {
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  color: var(--mut);
+  border-radius: 10px;
+  min-width: 34px;
+  height: 30px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+body.simple .hero-hint,
+body.simple .bruce-banner p,
+body.simple .edu-card small,
+body.simple .home-foot,
+body.simple .hero-meta .hint,
+body.simple .action-txt small {
+  display: none;
+}
+
+body.simple .content { font-size: 16px; }
+body.simple .btn { padding: 13px 18px; font-size: 15px; }
+body.simple .tab span { font-size: 11.5px; }
+body.simple .stat-k { font-size: 11px; }
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
