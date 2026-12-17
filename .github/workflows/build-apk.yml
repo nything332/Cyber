@@ -21,7 +21,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
@@ -31,7 +31,15 @@ jobs:
         run: npm run build
 
       - name: Sync Capacitor
-        run: npx cap sync android
+        run: |
+          echo "node: $(node -v) · npm: $(npm -v)"
+          set -o pipefail
+          if ! out=$(npx cap sync android 2>&1); then
+            echo "$out"
+            echo "$out" | tail -15 | sed 's/^/::error title=cap sync::/'
+            exit 1
+          fi
+          echo "$out"
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -46,7 +54,14 @@ jobs:
 
       - name: Build release APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          if ! out=$(./gradlew assembleRelease --no-daemon --stacktrace 2>&1); then
+            echo "$out" | tail -50
+            echo "$out" | grep -E "FAILURE:|What went wrong|error:|Could not" -A6 | head -40 | sed 's/^/::error title=gradle::/'
+            exit 1
+          fi
+          echo "$out" | tail -8
 
       - name: Sign APK
         run: |
