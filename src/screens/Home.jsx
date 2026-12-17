@@ -17,6 +17,8 @@ export default function Home({ go }) {
   const actions = [
     { id: 'tools', icon: '🔐', title: 'Générer un mot de passe', sub: 'Aléatoire et robuste' },
     { id: 'scanner', icon: '🎣', title: 'Analyser un lien', sub: 'Détecter un phishing' },
+    { id: 'learn', section: 'defis', icon: '🎯', title: 'Défi anti-phishing', sub: '8 scénarios réalistes' },
+    { id: 'learn', section: 'modules', icon: '📚', title: 'Modules éducatifs', sub: 'Apprendre en 6 leçons' },
     { id: 'vault', icon: '🗄️', title: 'Ouvrir le coffre-fort', sub: 'Vos accès chiffrés' },
     { id: 'tools', icon: '⏱️', title: 'Codes 2FA', sub: 'Double authentification' },
   ]
@@ -51,7 +53,7 @@ export default function Home({ go }) {
       <h2 className="section-title">Actions rapides</h2>
       <section className="actions">
         {actions.map((a, i) => (
-          <button className="action" key={i} onClick={() => go(a.id)} type="button">
+          <button className="action" key={i} onClick={() => go(a.id, a.section)} type="button">
             <span className="action-icon">{a.icon}</span>
             <span className="action-txt">
               <strong>{a.title}</strong>
@@ -76,6 +78,11 @@ export default function Home({ go }) {
 
       <footer className="home-foot">
         🔒 Aucune donnée ne quitte votre téléphone : toutes les analyses sont locales.
+        <br />
+        📱 APK Android téléchargeable sur les{' '}
+        <a href="https://github.com/nything332/Cyber/releases" target="_blank" rel="noreferrer">
+          Releases GitHub
+        </a>
       </footer>
     </div>
   )
