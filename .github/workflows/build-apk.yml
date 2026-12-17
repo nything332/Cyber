@@ -16,10 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -42,15 +42,30 @@ jobs:
           echo "$out"
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
       - name: Install Android SDK components
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKMANAGER=""
+          if [ -n "$ANDROID_HOME" ]; then
+            SDKMANAGER=$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -1)
+          fi
+          if [ -n "$SDKMANAGER" ]; then
+            echo "sdkmanager: $SDKMANAGER"
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            if ! "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"; then
+              echo "::error title=SDK::échec d'installation des composants Android"
+              exit 1
+            fi
+          else
+            echo "::warning title=SDK::sdkmanager introuvable, on s'appuie sur les composants préinstallés"
+          fi
+          echo "--- plateformes ---"; ls "$ANDROID_HOME/platforms" 2>/dev/null || echo "(aucune)"
+          echo "--- build-tools ---"; ls "$ANDROID_HOME/build-tools" 2>/dev/null || echo "(aucun)"
 
       - name: Build release APK
         working-directory: android
