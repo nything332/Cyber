@@ -1,0 +1,20 @@
+{
+  "name": "CyberGuard — Cybersécurité mobile",
+  "short_name": "CyberGuard",
+  "description": "Boîte à outils cybersécurité : mots de passe, anti-phishing, coffre-fort chiffré, 2FA, audit photos et quiz.",
+  "lang": "fr",
+  "start_url": ".",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
