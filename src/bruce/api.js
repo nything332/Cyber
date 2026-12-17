@@ -21,6 +21,14 @@ export async function wifiScan() {
   return native().wifiScan()
 }
 
+export async function wifiInfo() {
+  return native().wifiInfo({ op: 'info' })
+}
+
+export async function bleSpam(type, durationMs) {
+  return native().bleSpam({ type, durationMs })
+}
+
 export async function portScan(host, ports) {
   return native().portScan({ host, ports })
 }
