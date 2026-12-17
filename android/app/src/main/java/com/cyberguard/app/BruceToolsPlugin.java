@@ -264,7 +264,7 @@ public class BruceToolsPlugin extends Plugin {
                 return ((java.security.interfaces.RSAPublicKey) pk).getModulus().bitLength();
             }
             if ("EC".equalsIgnoreCase(pk.getAlgorithm())) {
-                return ((java.security.interfaces.ECPublicKey) pk).getParams().getField().getFieldSize();
+                return ((java.security.interfaces.ECPublicKey) pk).getParams().getOrder().bitLength();
             }
         } catch (Exception ignored) {
         }
