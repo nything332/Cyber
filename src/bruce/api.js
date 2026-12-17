@@ -41,6 +41,14 @@ export async function httpAudit(url) {
   return native().httpAudit({ url })
 }
 
+export async function nfcRead() {
+  return native().nfcRead()
+}
+
+export async function httpLoad(url, durationMs, concurrency) {
+  return native().httpLoad({ url, durationMs, concurrency })
+}
+
 // ---------- Web réel ----------
 export async function networkInfo() {
   const r = await fetch('https://ipwho.is/', { signal: AbortSignal.timeout(8000) })

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   nativeAvailable, wifiScan, wifiInfo, bleSpam, portScan, certInfo, httpAudit,
-  networkInfo, dnsLookup, webrtcLeak,
+  networkInfo, dnsLookup, webrtcLeak, nfcRead, httpLoad,
   bleSupported, bleChooseDevice, bleReadServices,
   nfcSupported, nfcStart,
 } from '../bruce/api.js'
@@ -9,12 +9,13 @@ import {
 const TOOLS = [
   { id: 'wifi', icon: '📡', name: 'Scan Wi-Fi', sub: 'Réseaux, canaux, connexion', mode: 'apk' },
   { id: 'blespam', icon: '📢', name: 'Testeur d’appairage', sub: 'Publicité BLE de test (rafale bornée)', mode: 'apk' },
-  { id: 'deauth', icon: '🛡️', name: 'Kit anti-deauth', sub: 'Trame 802.11 + pcap de test', mode: 'web' },
+  { id: 'deauth', icon: '💀', name: 'Death · anti-deauth', sub: 'Trame 802.11 ciblée + pcap de test', mode: 'both' },
+  { id: 'dos', icon: '🌊', name: 'Test de charge (DoS)', sub: 'Stress de vos sites — borné 30 s', mode: 'both' },
   { id: 'ports', icon: '🔌', name: 'Port scanner', sub: 'Connexions TCP réelles', mode: 'both' },
   { id: 'tls', icon: '🔐', name: 'Certificat TLS', sub: 'Vrai certificat d’un site', mode: 'apk' },
   { id: 'headers', icon: '📝', name: 'Audit HTTP', sub: 'Vrais en-têtes de sécurité', mode: 'apk' },
   { id: 'ble', icon: '🔵', name: 'Scanner BLE', sub: 'Périphériques Bluetooth réels', mode: 'web' },
-  { id: 'nfc', icon: '📇', name: 'Lecteur NFC', sub: 'Lire de vraies étiquettes', mode: 'web' },
+  { id: 'nfc', icon: '📇', name: 'Lecteur NFC', sub: 'Lire de vraies étiquettes', mode: 'both' },
   { id: 'net', icon: '🌐', name: 'Réseau & DNS', sub: 'IP, DNS, latence réelle', mode: 'web' },
   { id: 'leak', icon: '🕵️', name: 'Fuite WebRTC', sub: 'IPs locales visibles ?', mode: 'web' },
 ]
@@ -418,6 +419,22 @@ function DeauthKit({ tool }) {
   const [bssid, setBssid] = useState('AA:BB:CC:DD:EE:FF')
   const [reason, setReason] = useState(7)
   const [pcapMsg, setPcapMsg] = useState('')
+  const [scanNets, setScanNets] = useState(null)
+  const [scanBusy, setScanBusy] = useState(false)
+  const [scanErr, setScanErr] = useState('')
+
+  const pickFromScan = async () => {
+    setScanBusy(true)
+    setScanErr('')
+    try {
+      const r = await wifiScan()
+      setScanNets(r.networks || [])
+    } catch (e) {
+      setScanErr(e && e.message ? e.message : 'Scan impossible')
+    } finally {
+      setScanBusy(false)
+    }
+  }
 
   const validMac = (m) => /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(m.trim())
   const ok = validMac(da) && validMac(sa) && validMac(bssid)
@@ -502,6 +519,37 @@ function DeauthKit({ tool }) {
             <input className="input mono" value={bssid} onChange={(e) => setBssid(e.target.value.toUpperCase())} />
           </label>
         </div>
+        {nativeAvailable() && (
+          <div className="scan-target">
+            <button className="btn" onClick={pickFromScan} disabled={scanBusy} type="button">
+              {scanBusy ? '⏳ Scan en cours…' : '📡 Choisir la cible dans le scan Wi-Fi'}
+            </button>
+            {scanErr && <div className="form-error">{scanErr}</div>}
+            {scanNets && scanNets.length === 0 && <span className="hint">Aucun réseau trouvé.</span>}
+            {scanNets && scanNets.length > 0 && (
+              <div className="chips">
+                {scanNets.slice(0, 24).map((n) => (
+                  <button
+                    key={n.bssid}
+                    className={`chip ${bssid === n.bssid ? 'chip-active' : ''}`}
+                    onClick={() => {
+                      setBssid(n.bssid)
+                      setSa(n.bssid)
+                    }}
+                    type="button"
+                    title={n.bssid}
+                  >
+                    {n.ssid || '(hors champ)'} · ch {n.channel}
+                  </button>
+                ))}
+              </div>
+            )}
+            <span className="hint">
+              La cible choisie remplit BSSID + SA (le SA d’une vraie trame déauth provient de l’AP
+              usurpé). Cochez la case de broadcast si vous visez tous les clients.
+            </span>
+          </div>
+        )}
         <label className="field">
           <span>Reason code</span>
           <select className="input" value={reason} onChange={(e) => setReason(+e.target.value)}>
@@ -998,19 +1046,53 @@ function BleTool({ tool }) {
 function NfcTool({ tool }) {
   const [listening, setListening] = useState(false)
   const [records, setRecords] = useState([])
+  const [uid, setUid] = useState('')
   const [err, setErr] = useState('')
+
+  const pushRecords = (recs, tagUid, raw) => {
+    const at = new Date().toLocaleTimeString('fr-FR')
+    const list = (recs || []).map((r) => ({ ...r, at }))
+    if (!list.length && raw) list.push({ type: 'info', text: raw, at })
+    setRecords((rs) => [...list, ...rs].slice(0, 20))
+    if (tagUid) setUid(tagUid)
+  }
 
   const start = async () => {
     setErr('')
+
+    // 1) Natif (APK) : lecteur système, aucune permission Web NFC
+    if (nativeAvailable()) {
+      setListening(true)
+      try {
+        const r = await nfcRead()
+        pushRecords(r.records, r.uid, r.raw)
+        setListening(false)
+      } catch (e) {
+        setListening(false)
+        setErr('Lecture impossible : ' + (e && e.message ? e.message : ''))
+      }
+      return
+    }
+
+    // 2) Web : Chrome uniquement, déclenché par un geste utilisateur
+    if (!nfcSupported()) {
+      setErr('Web NFC indisponible dans ce navigateur — utilisez l’APK Android.')
+      return
+    }
     try {
       await nfcStart(
-        (rec) => setRecords((rs) => [{ ...rec, at: new Date().toLocaleTimeString('fr-FR') }, ...rs].slice(0, 20)),
+        (rec) => pushRecords([rec]),
         (m) => setErr(m)
       )
       setListening(true)
     } catch (e) {
-      if (e && e.message === 'UNSUPPORTED') setErr('Web NFC : Chrome sur Android uniquement (APK inclus).')
-      else setErr('Lecture impossible : ' + (e && e.message ? e.message : ''))
+      const msg = e && e.message ? e.message : ''
+      if (msg === 'UNSUPPORTED') setErr('Web NFC : Chrome sur Android uniquement.')
+      else if (/permission/i.test(msg)) {
+        setErr('Permission NFC refusée : autorisez la NFC pour ce site, puis relancez (Chrome Android uniquement).')
+      } else {
+        setErr('Lecture impossible : ' + msg)
+      }
     }
   }
 
@@ -1018,8 +1100,9 @@ function NfcTool({ tool }) {
     <ToolView tool={tool}>
       <div className="card form-card">
         <button className="btn btn-primary" onClick={start} disabled={listening} type="button">
-          {listening ? '📡 Approchez une étiquette…' : '📇 Lancer la lecture'}
+          {listening ? '📡 Approchez une étiquette…' : '📇 Lire une étiquette'}
         </button>
+        {uid && <div className="hint">UID : <code className="mono">{uid}</code></div>}
         <ErrBox msg={err} />
       </div>
 
@@ -1278,10 +1361,228 @@ function isPrivate(ip) {
   )
 }
 
+// ---------------------------------------------------------------------------
+// 🌊 Test de charge (DoS éducatif) — vos sites, bornes dures
+// ---------------------------------------------------------------------------
+const LOAD_DURS = [5000, 10000, 15000, 30000]
+const LOAD_CONCS = [2, 5, 10]
+
+function LoadTool({ tool }) {
+  const [url, setUrl] = useState('')
+  const [dur, setDur] = useState(10000)
+  const [conc, setConc] = useState(5)
+  const [agreed, setAgreed] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [left, setLeft] = useState(0)
+  const [res, setRes] = useState(null)
+  const [err, setErr] = useState('')
+
+  const validUrl = /^https?:\/\/.+/i.test(url.trim())
+
+  const runWeb = async () => {
+    const u = url.trim()
+    const deadline = performance.now() + dur
+    const st = { total: 0, ok: 0, netErr: 0, sum: 0, min: Infinity, max: 0 }
+    const worker = async () => {
+      while (performance.now() < deadline) {
+        const t0 = performance.now()
+        try {
+          await fetch(u + (u.includes('?') ? '&' : '?') + '_cg=' + Math.random(), {
+            mode: 'no-cors',
+            cache: 'no-store',
+            signal: AbortSignal.timeout(5000),
+          })
+          const rtt = performance.now() - t0
+          st.total += 1
+          st.ok += 1
+          st.sum += rtt
+          st.min = Math.min(st.min, rtt)
+          st.max = Math.max(st.max, rtt)
+        } catch {
+          st.total += 1
+          st.netErr += 1
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: conc }, worker))
+    if (st.total === 0) throw new Error('Aucune requête envoyée — URL injoignable.')
+    return {
+      url: u,
+      durationMs: dur,
+      concurrency: conc,
+      total: st.total,
+      ok: st.ok,
+      netErrors: st.netErr,
+      httpErrors: 0,
+      minMs: Math.round(st.min),
+      avgMs: Math.round(st.sum / st.total),
+      maxMs: Math.round(st.max),
+      rps: Math.round((st.total * 1000) / dur),
+      codes: null,
+      webNote: true,
+    }
+  }
+
+  const start = async () => {
+    if (!validUrl || !agreed || busy) return
+    setErr('')
+    setRes(null)
+    setBusy(true)
+    setLeft(Math.round(dur / 1000))
+    const tick = setInterval(() => {
+      setLeft((x) => {
+        if (x <= 1) {
+          clearInterval(tick)
+          return 0
+        }
+        return x - 1
+      })
+    }, 1000)
+    try {
+      const r = nativeAvailable()
+        ? await httpLoad(url.trim(), dur, conc)
+        : await runWeb()
+      setRes(r)
+    } catch (e) {
+      setErr(e && e.message ? e.message : 'Test impossible')
+    } finally {
+      clearInterval(tick)
+      setBusy(false)
+      setLeft(0)
+    }
+  }
+
+  return (
+    <ToolView tool={tool}>
+      <div className="warn-note">
+        ⚠️ <strong>Réservé à vos propres ressources</strong> — sites que vous hébergez ou testez avec
+        l’accord écrit de leur propriétaire. Objectif : valider capacité, rate-limit, WAF. Bornes
+        dures intégrées : <strong>30 s max, 10 connexions max</strong> — au-delà, ce n’est plus un
+        test, c’est une attaque (et elle reste traçable).
+      </div>
+
+      <div className="card form-card">
+        <div className="findings-title">URL de la cible (votre site)</div>
+        <input
+          className="input"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          placeholder="https://mon-site.exemple/"
+          inputMode="url"
+          disabled={busy}
+        />
+
+        <div className="findings-title">Durée</div>
+        <div className="chips">
+          {LOAD_DURS.map((d) => (
+            <button
+              key={d}
+              className={`chip ${dur === d ? 'chip-active' : ''}`}
+              onClick={() => setDur(d)}
+              disabled={busy}
+              type="button"
+            >
+              {d / 1000} s
+            </button>
+          ))}
+        </div>
+
+        <div className="findings-title">Connexions parallèles</div>
+        <div className="chips">
+          {LOAD_CONCS.map((c) => (
+            <button
+              key={c}
+              className={`chip ${conc === c ? 'chip-active' : ''}`}
+              onClick={() => setConc(c)}
+              disabled={busy}
+              type="button"
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+
+        <label className="switch-row engage">
+          <span>
+            Je certifie tester <strong>mes propres ressources</strong> (ou avec autorisation écrite).
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={agreed}
+            className={`switch ${agreed ? 'on' : ''}`}
+            onClick={() => setAgreed(!agreed)}
+            disabled={busy}
+          >
+            <span className="knob" />
+          </button>
+        </label>
+
+        <button
+          className="btn btn-primary btn-block"
+          onClick={start}
+          disabled={!validUrl || !agreed || busy}
+          type="button"
+        >
+          {busy ? `⏳ Test en cours… ${left} s` : `🌊 Lancer le test (${dur / 1000} s × ${conc})`}
+        </button>
+        {!validUrl && url.length > 0 && <div className="form-error">URL attendue : http:// ou https://</div>}
+        <ErrBox msg={err} />
+      </div>
+
+      {res && (
+        <div className="card scan-result">
+          <div className="findings-title">📊 Résultats — {res.url}</div>
+          <div className="exif-grid">
+            <Exif k="Requêtes totales" v={res.total} />
+            <Exif k="Réponses reçues" v={res.ok} tone="ok" />
+            <Exif k="Erreurs réseau" v={res.netErrors} tone={res.netErrors ? 'bad' : 'ok'} />
+            <Exif k="Erreurs HTTP (4xx/5xx)" v={res.httpErrors} tone={res.httpErrors ? 'warn' : 'ok'} />
+            <Exif k="Débit mesuré" v={`${res.rps} req/s`} tone="ok" />
+            <Exif k="Latence min / avg / max" v={`${res.minMs} / ${res.avgMs} / ${res.maxMs} ms`} />
+          </div>
+          {res.codes && (
+            <div className="chips">
+              {Object.entries(res.codes).map(([c, n]) => (
+                <span className="chip" key={c}>
+                  {c} × {n}
+                </span>
+              ))}
+            </div>
+          )}
+          {res.webNote && (
+            <span className="hint">
+              Mode navigateur : les codes HTTP sont masqués par CORS — seuls les temps de réponse sont
+              mesurés. L’APK mesure tout (codes compris).
+            </span>
+          )}
+          <span className="hint">
+            <strong>Lecture :</strong> comparez avec la latence nominale de votre site (outil Réseau &amp;
+            DNS). Réponses qui chutent + latence qui grimpe = votre box/WAF commence à limiter → le
+            protection fonctionne. Réponses stables à haut débit = à renforcer (rate-limit, CDN).
+          </span>
+        </div>
+      )}
+
+      <Lessons
+        how="Le test de charge envoie N requêtes HTTP parallèles pendant T secondes et mesure combien de réponses reviennent, à quelle vitesse, avec quelle latence, et quels codes HTTP. C’est le même principe que les outils pro (k6, locust, ab) : on valide la capacité réelle d’un site et l’efficacité de ses protections. Un DoS « vrai » (SYN flood, amplification DNS, botnet) joue sur des vecteurs et des volumes inatteignables depuis un téléphone — et c’est exactement ce que vos rate-limit/WAF doivent absorber."
+        defend={[
+          'Rate-limit : 1 requête toutes les X secondes par IP (nginx, Cloudflare…).',
+          'WAF/CDN en amont : absorbe la volumétrie et challenge les bots (JavaScript, CAPTCHA).',
+          'Fail2ban / bannissement automatique des IP abusives.',
+          'Alertes sur taux d’erreur et latence (souvent le premier signe).',
+          'Si vous êtes la cible : activez la protection d’origine, montez les seuils, contactez votre hébergeur — et gardez les logs (preuve pour signalement).',
+        ]}
+      />
+    </ToolView>
+  )
+}
+
 const VIEWS = {
   wifi: WifiTool,
   blespam: BleSpamTool,
   deauth: DeauthKit,
+  dos: LoadTool,
   ports: PortsTool,
   tls: TlsTool,
   headers: HeadersTool,

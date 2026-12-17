@@ -1,6 +1,7 @@
 package com.cyberguard.app;
 
 import android.Manifest;
+import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothManager;
 import android.bluetooth.le.AdvertiseCallback;
@@ -13,6 +14,11 @@ import android.net.DhcpInfo;
 import android.net.wifi.ScanResult;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
+import android.nfc.Ndef;
+import android.nfc.NdefMessage;
+import android.nfc.NdefRecord;
+import android.nfc.NfcAdapter;
+import android.nfc.Tag;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -30,6 +36,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
+import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URL;
@@ -42,7 +49,10 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.Executors;
 
 import javax.net.ssl.HttpsURLConnection;
@@ -628,5 +638,243 @@ public class BruceToolsPlugin extends Plugin {
             }
         }
         return b.build();
+    }
+
+    // ------------------------------------------------------------- NFC natif
+    // Lecture d'étiquettes via le lecteur système (enableReaderMode) :
+    // pas de permission Web NFC requise dans la WebView — fiable en APK.
+    private volatile PluginCall pendingNfcCall = null;
+    private volatile NfcAdapter nfcAdapter = null;
+
+    @PluginMethod
+    public void nfcRead(PluginCall call) {
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("Activité indisponible.");
+            return;
+        }
+        NfcAdapter adapter = NfcAdapter.getDefaultAdapter(getContext().getApplicationContext());
+        if (adapter == null) {
+            call.reject("NFC non disponible sur cet appareil.");
+            return;
+        }
+        if (!adapter.isEnabled()) {
+            call.reject("NFC désactivé — activez-le dans les réglages Android.");
+            return;
+        }
+        if (pendingNfcCall != null) {
+            call.reject("Une lecture est déjà en cours — approchez l'étiquette.");
+            return;
+        }
+        pendingNfcCall = call;
+        nfcAdapter = adapter;
+        final NfcAdapter ad = adapter;
+        final Activity act = activity;
+        new Handler(Looper.getMainLooper()).post(() -> {
+            try {
+                int flags = NfcAdapter.FLAG_READER_NFC_A | NfcAdapter.FLAG_READER_NFC_B
+                        | NfcAdapter.FLAG_READER_NFC_F | NfcAdapter.FLAG_READER_NFC_V
+                        | NfcAdapter.FLAG_READER_NDEF;
+                ad.enableReaderMode(act, this::onNfcTag, flags, null);
+            } catch (Exception e) {
+                pendingNfcCall = null;
+                call.reject("Lecture NFC impossible : " + e.getMessage());
+            }
+        });
+    }
+
+    private void onNfcTag(Tag tag) {
+        PluginCall call = pendingNfcCall;
+        if (call == null) return;
+        pendingNfcCall = null;
+        try {
+            NfcAdapter ad = nfcAdapter;
+            Activity act = getActivity();
+            if (ad != null && act != null) {
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    try {
+                        ad.disableReaderMode(act);
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
+            JSObject out = new JSObject();
+            out.put("uid", bytesToHex(tag.getId()));
+            JSArray arr = new JSArray();
+            Ndef ndef = Ndef.get(tag);
+            NdefMessage msg = null;
+            try {
+                msg = ndef != null ? ndef.getNdefMessage() : null;
+            } catch (Exception ignored) {
+            }
+            if (msg == null) {
+                out.put("raw", "Étiquette détectée (UID ci-dessus) mais sans message NDEF.");
+            } else {
+                for (NdefRecord rec : msg.getRecords()) {
+                    addNdefRecord(arr, rec);
+                }
+            }
+            out.put("records", arr);
+            call.resolve(out);
+        } catch (Exception e) {
+            call.reject("Étiquette illisible : " + e.getMessage());
+        }
+    }
+
+    private void addNdefRecord(JSArray arr, NdefRecord rec) throws Exception {
+        JSObject r = new JSObject();
+        try {
+            short tnf = rec.getTnf();
+            byte[] payload = rec.getPayload();
+            if (payload == null) payload = new byte[0];
+            byte[] type = rec.getType();
+            if (tnf == NdefRecord.TNF_WELL_KNOWN && type != null && type.length > 0 && type[0] == NdefRecord.RTD_TEXT) {
+                int status = payload.length > 0 ? (payload[0] & 0xff) : 0;
+                int langLen = status & 0x3f;
+                if (1 + langLen > payload.length) langLen = 0;
+                String text = new String(payload, 1 + langLen, payload.length - 1 - langLen, StandardCharsets.UTF_8);
+                r.put("type", "text");
+                r.put("text", text);
+            } else if (tnf == NdefRecord.TNF_WELL_KNOWN && type != null && type.length > 0 && type[0] == NdefRecord.RTD_URI) {
+                int code = payload.length > 0 ? (payload[0] & 0xff) : 0;
+                String prefix = uriPrefix(code);
+                String body = payload.length > 1
+                        ? new String(payload, 1, payload.length - 1, StandardCharsets.UTF_8)
+                        : "";
+                r.put("type", "url");
+                r.put("text", prefix + body);
+            } else if (tnf == NdefRecord.TNF_ABSOLUTE_URI) {
+                android.net.Uri u = rec.toUri();
+                r.put("type", "uri");
+                r.put("text", u != null ? u.toString() : bytesToHex(payload));
+            } else if (tnf == NdefRecord.TNF_MIME_MEDIA) {
+                String s = new String(payload, StandardCharsets.UTF_8);
+                r.put("type", "mime");
+                r.put("text", s.length() > 300 ? s.substring(0, 300) : s);
+            } else {
+                r.put("type", "bin");
+                r.put("text", bytesToHex(payload));
+            }
+        } catch (Exception e) {
+            r.put("type", "?");
+            r.put("text", "[décodage impossible]");
+        }
+        arr.put(r);
+    }
+
+    private static String uriPrefix(int code) {
+        String[] p = {
+                "", "http://www.", "https://www.", "http://", "https://", "ftp://", "ftp://",
+                "ftp://", "file://", "news://", "gopher://", "irc://", "imap:", "pop:",
+                "telnet:", "ldap://", "ldap://", "urn:", "pop:", "sip:", "sips:",
+                "tftp:", "btspp:", "btl2cap:", "btgoep:", "tcpobex:", "irdaobex:",
+                "file://", "urn:epc:", "urn:epc:id:", "urn:epc:tag:", "urn:epc:pat:",
+                "urn:epc:raw:", "urn:epc:", "urn:nfc:"
+        };
+        return code >= 0 && code < p.length ? p[code] : "";
+    }
+
+    private static String bytesToHex(byte[] b) {
+        if (b == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (byte x : b) {
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(String.format("%02X", x));
+        }
+        return sb.toString();
+    }
+
+    // ------------------------------------------------ Test de charge HTTP borné
+    // Usage : stress de VOS ressources (validation capacité/WAF/rate-limit).
+    // Bornes dures : 3 à 30 s, 1 à 10 connexions parallèles.
+    @PluginMethod
+    public void httpLoad(PluginCall call) {
+        String url = call.getString("url", "");
+        int duration = call.getInt("durationMs", 10000);
+        int concurrency = call.getInt("concurrency", 4);
+        if (duration < 3000) duration = 3000;
+        if (duration > 30000) duration = 30000;
+        if (concurrency < 1) concurrency = 1;
+        if (concurrency > 10) concurrency = 10;
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            call.reject("URL invalide : elle doit commencer par http:// ou https://");
+            return;
+        }
+        final String furl = url;
+        final int fdur = duration;
+        final int fconc = concurrency;
+        executor.execute(() -> {
+            try {
+                long deadline = System.currentTimeMillis() + fdur;
+                AtomicInteger total = new AtomicInteger();
+                AtomicInteger ok = new AtomicInteger();
+                AtomicInteger netErr = new AtomicInteger();
+                AtomicLong sumRtt = new AtomicLong();
+                AtomicLong minRtt = new AtomicLong(Long.MAX_VALUE);
+                AtomicLong maxRtt = new AtomicLong(0);
+                ConcurrentHashMap<Integer, AtomicInteger> codes = new ConcurrentHashMap<>();
+
+                Thread[] workers = new Thread[fconc];
+                for (int i = 0; i < fconc; i++) {
+                    workers[i] = new Thread(() -> {
+                        while (System.currentTimeMillis() < deadline) {
+                            long t0 = System.nanoTime();
+                            try {
+                                HttpURLConnection c = (HttpURLConnection) new URL(furl).openConnection();
+                                c.setConnectTimeout(4000);
+                                c.setReadTimeout(4000);
+                                c.setRequestMethod("GET");
+                                c.setRequestProperty("User-Agent", "CyberGuard-LoadTest/1.0 (educational)");
+                                c.setInstanceFollowRedirects(true);
+                                int code = c.getResponseCode();
+                                c.disconnect();
+                                long rtt = (System.nanoTime() - t0) / 1000000L;
+                                total.incrementAndGet();
+                                if (code >= 200 && code < 400) {
+                                    ok.incrementAndGet();
+                                }
+                                sumRtt.addAndGet(rtt);
+                                minRtt.accumulateAndGet(rtt, Math::min);
+                                maxRtt.accumulateAndGet(rtt, Math::max);
+                                codes.computeIfAbsent(code, k -> new AtomicInteger()).incrementAndGet();
+                            } catch (Exception e) {
+                                total.incrementAndGet();
+                                netErr.incrementAndGet();
+                            }
+                        }
+                    });
+                    workers[i].start();
+                }
+                for (Thread t : workers) {
+                    try {
+                        t.join(fdur + 8000L);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+
+                JSObject out = new JSObject();
+                out.put("url", furl);
+                out.put("durationMs", fdur);
+                out.put("concurrency", fconc);
+                out.put("total", total.get());
+                out.put("ok", ok.get());
+                out.put("netErrors", netErr.get());
+                out.put("httpErrors", Math.max(0, total.get() - ok.get() - netErr.get()));
+                int n = total.get();
+                out.put("minMs", (n == 0 || minRtt.get() == Long.MAX_VALUE) ? 0 : minRtt.get());
+                out.put("avgMs", n == 0 ? 0 : sumRtt.get() / n);
+                out.put("maxMs", maxRtt.get());
+                out.put("rps", n == 0 ? 0 : Math.round(n * 1000.0 / fdur));
+                JSObject cj = new JSObject();
+                for (Map.Entry<Integer, AtomicInteger> e : codes.entrySet()) {
+                    cj.put(String.valueOf(e.getKey()), e.getValue().get());
+                }
+                out.put("codes", cj);
+                call.resolve(out);
+            } catch (Exception e) {
+                call.reject("Test de charge impossible : " + e.getMessage());
+            }
+        });
     }
 }
