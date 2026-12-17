@@ -496,15 +496,15 @@ public class BruceToolsPlugin extends Plugin {
                 final boolean[] settled = {false};
                 final AdvertiseCallback cb = new AdvertiseCallback() {
                     @Override
-                    public void onAdvertisingStarted(AdvertiseSettings settingsIn) {
+                    public void onStartSuccess(AdvertiseSettings settingsIn) {
                         // le timer ci-dessous conclut
                     }
 
                     @Override
-                    public void onAdvertisingFailed(int error) {
+                    public void onStartFailure(int errorCode) {
                         if (settled[0]) return;
                         settled[0] = true;
-                        call.reject("Échec de la publicité BLE (code " + error
+                        call.reject("Échec de la publicité BLE (code " + errorCode
                                 + " — vérifiez que Bluetooth n'est pas utilisé par un autre app).");
                     }
                 };
@@ -578,7 +578,7 @@ public class BruceToolsPlugin extends Plugin {
                 b.addServiceUuid(fe2c);
                 b.addServiceData(fe2c, new byte[]{
                         (byte) (model >> 16), (byte) (model >> 8), (byte) model});
-                b.addTxPowerLevel();
+                b.setIncludeTxPowerLevel(true);
                 break;
             }
             case "samsung": {
