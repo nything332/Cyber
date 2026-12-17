@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react'
 import {
-  nativeAvailable, wifiScan, portScan, certInfo, httpAudit,
+  nativeAvailable, wifiScan, wifiInfo, bleSpam, portScan, certInfo, httpAudit,
   networkInfo, dnsLookup, webrtcLeak,
   bleSupported, bleChooseDevice, bleReadServices,
   nfcSupported, nfcStart,
 } from '../bruce/api.js'
 
 const TOOLS = [
-  { id: 'wifi', icon: '📡', name: 'Scan Wi-Fi', sub: 'Réseaux réels autour de vous', mode: 'apk' },
+  { id: 'wifi', icon: '📡', name: 'Scan Wi-Fi', sub: 'Réseaux, canaux, connexion', mode: 'apk' },
+  { id: 'blespam', icon: '📢', name: 'Testeur d’appairage', sub: 'Publicité BLE de test (rafale bornée)', mode: 'apk' },
   { id: 'deauth', icon: '🛡️', name: 'Kit anti-deauth', sub: 'Trame 802.11 + pcap de test', mode: 'web' },
   { id: 'ports', icon: '🔌', name: 'Port scanner', sub: 'Connexions TCP réelles', mode: 'both' },
   { id: 'tls', icon: '🔐', name: 'Certificat TLS', sub: 'Vrai certificat d’un site', mode: 'apk' },
   { id: 'headers', icon: '📝', name: 'Audit HTTP', sub: 'Vrais en-têtes de sécurité', mode: 'apk' },
   { id: 'ble', icon: '🔵', name: 'Scanner BLE', sub: 'Périphériques Bluetooth réels', mode: 'web' },
   { id: 'nfc', icon: '📇', name: 'Lecteur NFC', sub: 'Lire de vraies étiquettes', mode: 'web' },
-  { id: 'net', icon: '🌐', name: 'Réseau & DNS', sub: 'IP publique + DNS réel', mode: 'web' },
+  { id: 'net', icon: '🌐', name: 'Réseau & DNS', sub: 'IP, DNS, latence réelle', mode: 'web' },
   { id: 'leak', icon: '🕵️', name: 'Fuite WebRTC', sub: 'IPs locales visibles ?', mode: 'web' },
 ]
 
@@ -120,8 +121,20 @@ function ErrBox({ msg }) {
 function WifiTool({ tool }) {
   const [nets, setNets] = useState(null)
   const [meta, setMeta] = useState(null)
+  const [conn, setConn] = useState(null)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (!nativeAvailable()) return
+    let alive = true
+    wifiInfo()
+      .then((r) => alive && setConn(r))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
 
   const scan = async () => {
     if (!nativeAvailable()) return
@@ -131,6 +144,9 @@ function WifiTool({ tool }) {
       const r = await wifiScan()
       setNets(r.networks)
       setMeta(r)
+      try {
+        setConn(await wifiInfo())
+      } catch { /* info secondaire */ }
     } catch (e) {
       setErr(e && e.message ? e.message : 'Scan refusé')
     } finally {
@@ -144,6 +160,21 @@ function WifiTool({ tool }) {
         <ApkOnly tool={tool} />
       ) : (
         <>
+          {conn && conn.connected && (
+            <div className="card scan-result">
+              <div className="findings-title">📶 Connexion actuelle</div>
+              <div className="exif-grid">
+                <Exif k="Réseau" v={conn.ssid || '—'} />
+                <Exif k="Adresse IP" v={conn.ip} />
+                <Exif k="Passerelle" v={conn.gateway} />
+                <Exif k="DNS" v={[conn.dns1, conn.dns2].filter((d) => d && d !== '0.0.0.0').join(' · ') || '—'} />
+                <Exif k="Débit" v={`${conn.linkSpeed} Mb/s`} />
+                <Exif k="Signal" v={`${conn.rssi} dBm · ch ${conn.channel} · ${conn.frequency} MHz`} />
+                <Exif k="BSSID" v={conn.bssid || '—'} />
+              </div>
+            </div>
+          )}
+
           <button className="btn btn-primary btn-block" onClick={scan} disabled={busy} type="button">
             {busy ? '⏳ Scan en cours…' : '📡 Scanner les réseaux'}
           </button>
@@ -153,6 +184,8 @@ function WifiTool({ tool }) {
           )}
           {meta && meta.wifiOn === false && <div className="warn-note">📶 Wi-Fi désactivé.</div>}
           {meta && meta.throttled && <div className="warn-note">⏳ Limite Android atteinte — derniers résultats affichés.</div>}
+
+          {nets && nets.length > 0 && <ChannelGraph nets={nets} />}
 
           {nets && (
             <div className="ap-list">
@@ -190,6 +223,179 @@ function ApRow({ n }) {
       <div className="ap-meta mono">{n.rssi} dBm · ch {n.channel} · {n.freq} MHz · {n.bssid}</div>
       {open && <div className="ap-warn">⚠️ Non chiffré.</div>}
     </div>
+  )
+}
+
+function ChannelGraph({ nets }) {
+  const byCh = {}
+  for (const n of nets) {
+    if (n.channel > 0) {
+      if (!byCh[n.channel]) byCh[n.channel] = []
+      byCh[n.channel].push(n)
+    }
+  }
+  const chans = Object.keys(byCh).map(Number).sort((a, b) => a - b)
+  if (chans.length === 0) return null
+  const max = Math.max(...chans.map((c) => byCh[c].length))
+  return (
+    <div className="card">
+      <div className="findings-title">📊 Occupation des canaux</div>
+      <div className="ch-graph">
+        {chans.map((c) => {
+          const best = Math.max(...byCh[c].map((n) => n.rssi))
+          const congested = byCh[c].length >= max && max > 1
+          return (
+            <div className="ch-col" key={c} title={`Canal ${c} : ${byCh[c].length} réseau(x), meilleur signal ${best} dBm`}>
+              <div
+                className={`ch-bar ${congested ? 'busy' : ''}`}
+                style={{ height: `${Math.max(12, (byCh[c].length / max) * 100)}%` }}
+              />
+              <span>{c}</span>
+            </div>
+          )
+        })}
+      </div>
+      <span className="hint">
+        En 2,4 GHz, seuls les canaux <strong>1 / 6 / 11</strong> ne se chevauchent pas — choisissez le moins
+        chargé. Les canaux hauts (36…) sont en 5 GHz.
+      </span>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// 📢 Testeur d'appairage BLE (rafale bornée)
+// ---------------------------------------------------------------------------
+const SPAM_TYPES = [
+  { id: 'apple', label: 'Apple — AirPods', detail: 'Popup d’appairage ProximityPair (iOS)' },
+  { id: 'apple_nd', label: 'Apple — « Not Your Device »', detail: 'Variante proche appareil (iOS)' },
+  { id: 'google', label: 'Google Fast Pair', detail: '« Nouvel appareil à proximité » (Android)' },
+  { id: 'samsung', label: 'Samsung Galaxy Watch', detail: 'Popup EasySetup (Android Samsung)' },
+  { id: 'microsoft', label: 'Microsoft Swift Pair', detail: 'Popup appairage (Windows)' },
+]
+
+function BleSpamTool({ tool }) {
+  const [type, setType] = useState('apple')
+  const [duration, setDuration] = useState(8000)
+  const [agreed, setAgreed] = useState(false)
+  const [running, setRunning] = useState(false)
+  const [left, setLeft] = useState(0)
+  const [result, setResult] = useState('')
+  const [err, setErr] = useState('')
+
+  const start = async () => {
+    if (!nativeAvailable() || !agreed || running) return
+    setErr('')
+    setResult('')
+    setRunning(true)
+    setLeft(Math.round(duration / 1000))
+    const tick = setInterval(() => {
+      setLeft((x) => {
+        if (x <= 1) {
+          clearInterval(tick)
+          return 0
+        }
+        return x - 1
+      })
+    }, 1000)
+    try {
+      await bleSpam(type, duration)
+      setResult(`✓ Rafale terminée — ${duration / 1000} s de publicités envoyées. Observez maintenant vos appareils de test.`)
+    } catch (e) {
+      setErr(e && e.message ? e.message : 'Échec')
+    } finally {
+      clearInterval(tick)
+      setRunning(false)
+      setLeft(0)
+    }
+  }
+
+  return (
+    <ToolView tool={tool}>
+      {!nativeAvailable() ? (
+        <ApkOnly tool={tool} />
+      ) : (
+        <>
+          <div className="warn-note">
+            📢 <strong>Portée : tous les appareils à ~10-30 m réagissent</strong> — une publicité BLE ne se
+            cible pas. Utilisez cet outil uniquement dans une <strong>zone où seuls vos appareils de test
+            sont présents</strong>. Rafale bornée à 15 s maximum.
+          </div>
+
+          <div className="card form-card">
+            <div className="findings-title">Type de publicité (payloads réels de recherche)</div>
+            <div className="chips">
+              {SPAM_TYPES.map((s) => (
+                <button
+                  key={s.id}
+                  className={`chip ${type === s.id ? 'chip-active' : ''}`}
+                  onClick={() => setType(s.id)}
+                  disabled={running}
+                  type="button"
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <span className="hint">{SPAM_TYPES.find((s) => s.id === type).detail}</span>
+
+            <div className="findings-title">Durée de la rafale</div>
+            <div className="chips">
+              {[5000, 10000, 15000].map((d) => (
+                <button
+                  key={d}
+                  className={`chip ${duration === d ? 'chip-active' : ''}`}
+                  onClick={() => setDuration(d)}
+                  disabled={running}
+                  type="button"
+                >
+                  {d / 1000} s
+                </button>
+              ))}
+            </div>
+
+            <label className="switch-row engage">
+              <span>
+                Je certifie tester sur <strong>mes propres appareils</strong>, dans une zone sans appareils
+                de tiers.
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={agreed}
+                className={`switch ${agreed ? 'on' : ''}`}
+                onClick={() => setAgreed(!agreed)}
+                disabled={running}
+              >
+                <span className="knob" />
+              </button>
+            </label>
+
+            <button
+              className="btn btn-primary btn-block"
+              onClick={start}
+              disabled={!agreed || running || !nativeAvailable()}
+              type="button"
+            >
+              {running ? `⏳ Rafale en cours… ${left} s` : `📢 Lancer la rafale (${duration / 1000} s)`}
+            </button>
+            <ErrBox msg={err} />
+            {result && <div className="ok-note card">{result}</div>}
+          </div>
+        </>
+      )}
+
+      <Lessons
+        how="Ces payloads sont des publicités BLE réelles issues des travaux de recherche publics (AppleJuice, Flipper Zero ble_spam, Bruce). Chaque type imite le paquet qu’un fabricant envoie normalement : Apple Continuity ProximityPair (0x004C, modèle AirPods…) déclenche la popup d’appairage iOS ; Google Fast Pair (service FE2C) la bannière « appareil à proximité » d’Android ; Samsung (0x0075) et Microsoft (0x0006) font pareil pour leurs écosystèmes. Les OS réagissent car ils font confiance à ces paquets « standard » — et les versions récentes corrigent progressivement les vecteurs connus."
+        defend={[
+          'Mettez à jour l’OS : les correctifs désactivent les vecteurs de popup connus.',
+          'Ne pairez jamais un appareil qui apparaît sans que vous l’ayez demandé.',
+          'Ces publicités ne donnent AUCUN accès : elles ne sont qu’une nuisance — ne paniquez pas, refusez.',
+          'Sur iPhone : réglages Bluetooth, ignorez la demande ; sur Android : « Annuler » puis vérifiez les appareils appairés.',
+          'Côté détecteur : une rafale de publicités 0x004C/FE2C à haute cadence avec MAC changeant est un signal d’anomalie.',
+        ]}
+      />
+    </ToolView>
   )
 }
 
@@ -854,6 +1060,35 @@ function NetTool({ tool }) {
   const [dns, setDns] = useState(null)
   const [dnsErr, setDnsErr] = useState('')
   const [busyDns, setBusyDns] = useState(false)
+  const [lat, setLat] = useState(null)
+  const [busyLat, setBusyLat] = useState(false)
+
+  const testLatency = async () => {
+    setBusyLat(true)
+    setLat(null)
+    const times = []
+    for (let i = 0; i < 4; i++) {
+      const t0 = performance.now()
+      try {
+        await fetch('https://cloudflare.com/cdn-cgi/trace?nocache=' + i, {
+          mode: 'no-cors',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(6000),
+        })
+      } catch { /* timeout compte comme perte */ }
+      times.push(Math.round(performance.now() - t0))
+    }
+    const ok = times.filter((t) => t < 5900)
+    if (ok.length === 0) {
+      setLat({ error: 'Aucune réponse en 6 s — réseau ou cible injoignable.' })
+    } else {
+      const avg = Math.round(ok.reduce((a, b) => a + b, 0) / ok.length)
+      const min = Math.min(...ok)
+      const max = Math.max(...ok)
+      setLat({ min, avg, max, loss: times.length - ok.length })
+    }
+    setBusyLat(false)
+  }
 
   useEffect(() => {
     let alive = true
@@ -935,6 +1170,31 @@ function NetTool({ tool }) {
             </div>
           )
         )}
+      </div>
+
+      <div className="card form-card">
+        <div className="findings-title">⏱️ Latence réseau (RTT réel)</div>
+        <p className="hint">4 requêtes réelles vers Cloudflare chronométrées — c’est le temps de va-et-vient de votre connexion.</p>
+        <button className="btn btn-primary" onClick={testLatency} disabled={busyLat} type="button">
+          {busyLat ? '⏳ Mesure en cours…' : 'Mesurer la latence'}
+        </button>
+        {lat && (
+          lat.error ? (
+            <div className="form-error">{lat.error}</div>
+          ) : (
+            <div className="exif-grid">
+              <Exif k="Minimum" v={`${lat.min} ms`} tone="ok" />
+              <Exif k="Moyenne" v={`${lat.avg} ms`} tone={lat.avg < 80 ? 'ok' : lat.avg < 200 ? 'warn' : 'bad'} />
+              <Exif k="Maximum" v={`${lat.max} ms`} />
+              <Exif k="Variation (jitter)" v={`${lat.max - lat.min} ms`} />
+              <Exif k="Échecs" v={String(lat.loss)} tone={lat.loss ? 'bad' : 'ok'} />
+            </div>
+          )
+        )}
+        <span className="hint">
+          Interprétation : &lt;80 ms = très réactif · &lt;200 ms = correct · &gt;200 ms ou jitter élevé = connexion
+          dégradée (débit faible, distance à la box, congestion).
+        </span>
       </div>
 
       <Lessons
@@ -1020,6 +1280,7 @@ function isPrivate(ip) {
 
 const VIEWS = {
   wifi: WifiTool,
+  blespam: BleSpamTool,
   deauth: DeauthKit,
   ports: PortsTool,
   tls: TlsTool,
